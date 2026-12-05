@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Select from "@radix-ui/react-select";
-import { X, Mail, Phone, MapPin, ClipboardList, Building2, Star, Trash2, Tag, UserCircle2, ChevronDown, Check, Sparkles, Plus, CalendarClock, CheckCircle2, Circle } from "lucide-react";
+import { X, Mail, Phone, MapPin, ClipboardList, Building2, Star, Trash2, Tag, UserCircle2, ChevronDown, Check, Sparkles, Plus, CalendarClock, CheckCircle2, Circle, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getLeadNotes, addLeadNote, deleteLead, updateLeadTags, assignLead } from "@/lib/supabase/leads";
 import { getTasksForLead, createTask, updateTaskStatus } from "@/lib/supabase/tasks";
 import { STATUS_META } from "@/lib/leads/status";
+import { parseTrackingData, isFromMetaAd } from "@/lib/leads/attribution";
 import type { Lead, LeadNote, Task } from "@/types/database";
 import type { OrgMemberWithProfile } from "@/lib/supabase/organizations";
 
@@ -64,6 +65,15 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
           .map(([k, v]) => [k, String(v)])
       : [];
   const assignedMember = members.find((m) => m.user_id === lead.assigned_to);
+  const tracking = parseTrackingData(lead.utm_data);
+  const attributionRows: [string, string][] = [
+    ["Source", isFromMetaAd(tracking) ? "Meta ad (Facebook / Instagram)" : tracking.utm_source ?? ""],
+    ["Campaign", tracking.utm_campaign ?? ""],
+    ["Meta campaign id", tracking.utm_id ?? ""],
+    ["Ad id", tracking.utm_content ?? ""],
+    ["Landing page", tracking.landing_page ? `/lp/${tracking.landing_page}${tracking.variant ? ` (variant ${tracking.variant.toUpperCase()})` : ""}` : ""],
+    ["Reported to Meta", (tracking.meta_events_sent ?? []).join(", ")],
+  ].filter((row): row is [string, string] => !!row[1]);
 
   const handleAddNote = async () => {
     if (!newNote.trim() || !orgId || !userId) return;
@@ -210,6 +220,22 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
                 {formAnswers.map(([key, value]) => (
                   <div key={key} className="contents">
                     <dt className="capitalize" style={{ color: "var(--text-muted)" }}>{key.replace(/_/g, " ")}</dt>
+                    <dd className="break-words" style={{ color: "var(--text-secondary)" }}>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+
+          {attributionRows.length > 0 && (
+            <div className="rounded-xl p-3 space-y-1.5" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
+              <p className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+                <Megaphone size={12} /> Where this lead came from
+              </p>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                {attributionRows.map(([key, value]) => (
+                  <div key={key} className="contents">
+                    <dt style={{ color: "var(--text-muted)" }}>{key}</dt>
                     <dd className="break-words" style={{ color: "var(--text-secondary)" }}>{value}</dd>
                   </div>
                 ))}

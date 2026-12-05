@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getMetaCampaignInsights } from "@/lib/ads/metaAds";
+import { isUnqualifiedLead } from "@/lib/leads/qualification";
+import { SALES_QUALIFIED_STATUSES } from "@/lib/leads/status";
 
 export async function GET(request: NextRequest) {
   const campaignId = request.nextUrl.searchParams.get("campaignId");
@@ -26,7 +28,19 @@ export async function GET(request: NextRequest) {
 
   try {
     const insights = await getMetaCampaignInsights(account.access_token, externalCampaignId);
-    return Response.json({ insights });
+
+    // The leads this campaign actually produced, from our own table — tied
+    // via the utm_id every ad carries (see META_URL_TAGS / lead-capture).
+    const { data: leadRows } = await supabase.from("leads").select("status, tags").eq("source_campaign_id", campaign.id);
+    const rows = leadRows ?? [];
+    const appLeads = {
+      total: rows.length,
+      qualified: rows.filter((r) => !isUnqualifiedLead(r.tags)).length,
+      salesConfirmed: rows.filter((r) => SALES_QUALIFIED_STATUSES.includes(r.status)).length,
+      converted: rows.filter((r) => r.status === "converted").length,
+    };
+
+    return Response.json({ insights, appLeads });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Couldn't fetch insights";
     return Response.json({ error: message }, { status: 500 });

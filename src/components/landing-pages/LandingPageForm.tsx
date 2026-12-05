@@ -1,45 +1,80 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { normalizeIndianMobile, isObviouslyFakeMobile } from "@/lib/leads/phone";
+import { readAttributionFromSearch } from "@/lib/leads/attribution";
+import type { QualifyingField } from "@/lib/leads/qualification";
+
+export type { QualifyingField };
 
 declare global {
   interface Window {
     fbq?: (...args: unknown[]) => void;
     gtag?: (...args: unknown[]) => void;
+    dataLayer?: unknown[];
   }
 }
 
-/** Reads the GA4 client id from the _ga cookie (format GA1.1.XXXXXXXXXX.YYYYYYYYYY) so the server-side Lead event in /api/public/lead-capture stitches into the same GA4 session as this visitor's page view, instead of a disconnected random id. */
+/**
+ * Reads the GA4 client id from the _ga cookie (format GA1.1.XXXXXXXXXX.YYYYYYYYYY).
+ * Its presence means GA4 loaded in this browser and will record the lead
+ * itself, so /api/public/lead-capture skips its server-side copy (GA4 doesn't
+ * de-duplicate the two). Null means GA4 was blocked: the server sends it instead.
+ */
 function readGa4ClientId(): string | null {
   const match = document.cookie.match(/_ga=GA\d\.\d\.(\d+\.\d+)/);
   return match ? match[1] : null;
 }
 
-export interface QualifyingField {
-  key: string;
-  label: string;
-  type: "text" | "select";
-  options?: string[];
-}
-
-export default function LandingPageForm({ slug, pageId, variant, ctaText, trackingEnabled, qualifyingFields = [] }: { slug: string; pageId: string; variant: "a" | "b"; ctaText: string; trackingEnabled?: boolean; qualifyingFields?: QualifyingField[] }) {
+export default function LandingPageForm({ slug, pageId, variant, ctaText, trackingEnabled, gtmEnabled, qualifyingFields = [] }: { slug: string; pageId: string; variant: "a" | "b"; ctaText: string; trackingEnabled?: boolean; gtmEnabled?: boolean; qualifyingFields?: QualifyingField[] }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  // Honeypot: visually hidden, skipped by keyboard and autofill — only bots fill it.
+  const [hp, setHp] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
+  const openedAt = useRef<number | null>(null);
+
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
 
   const allQualifyingAnswered = qualifyingFields.every((f) => (answers[f.key] ?? "").trim());
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalizedPhone = normalizeIndianMobile(phone);
+    if (!normalizedPhone) {
+      setStatus("error");
+      setMessage("Enter a valid 10-digit mobile number");
+      return;
+    }
+    if (isObviouslyFakeMobile(normalizedPhone)) {
+      setStatus("error");
+      setMessage("Please enter your real mobile number so we can reach you");
+      return;
+    }
     setStatus("loading");
     try {
       const res = await fetch("/api/public/lead-capture", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, name, phone, city, pageId, variant, ga4ClientId: trackingEnabled ? readGa4ClientId() : null, customFields: answers }),
+        body: JSON.stringify({
+          slug,
+          name,
+          phone: normalizedPhone,
+          city,
+          pageId,
+          variant,
+          ga4ClientId: trackingEnabled ? readGa4ClientId() : null,
+          customFields: answers,
+          hp,
+          elapsedMs: openedAt.current ? Date.now() - openedAt.current : 0,
+          attribution: readAttributionFromSearch(window.location.search),
+          pageUrl: window.location.href,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -47,11 +82,24 @@ export default function LandingPageForm({ slug, pageId, variant, ctaText, tracki
         setMessage(data.error ?? "Something went wrong");
         return;
       }
-      // Client-side signal too (deduped against the server-side Conversions
-      // API event by Meta/GA4 on timing+identity) — belt-and-suspenders,
-      // since either side can get dropped by a blocker independently.
-      window.fbq?.("track", "Lead");
-      window.gtag?.("event", "generate_lead");
+      // Browser-side copy of the server's Conversions API event. Same event
+      // name + same eventID lets Meta keep one and drop the other — without
+      // the shared id every lead was counted twice. Only qualified leads are
+      // a "Lead"; a disqualified one is a custom FormSubmit Meta won't optimise for.
+      if (data.eventName === "Lead") {
+        window.fbq?.("track", "Lead", {}, { eventID: data.eventId });
+        const leadParams = { lead_source: "landing_page", landing_page: slug, form_variant: variant };
+        if (gtmEnabled) {
+          // With GTM the page doesn't load gtag (see lp/[slug]/page.tsx) — GA4 /
+          // Google Ads tags inside the container fire on this custom event.
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ event: "generate_lead", ...leadParams });
+        } else {
+          window.gtag?.("event", "generate_lead", leadParams);
+        }
+      } else if (data.eventName === "FormSubmit") {
+        window.fbq?.("trackCustom", "FormSubmit", {}, { eventID: data.eventId });
+      }
       setStatus("done");
     } catch {
       setStatus("error");
@@ -68,7 +116,17 @@ export default function LandingPageForm({ slug, pageId, variant, ctaText, tracki
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-2xl p-6 space-y-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)" }}>
+    <form onSubmit={handleSubmit} className="relative rounded-2xl p-6 space-y-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)" }}>
+      <input
+        type="text"
+        name="hp_7f3"
+        value={hp}
+        onChange={(e) => setHp(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        style={{ position: "absolute", left: "-10000px", top: 0, width: 1, height: 1, opacity: 0 }}
+      />
       <input
         className="w-full px-3 py-2.5 rounded-lg text-sm"
         style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "white" }}
@@ -81,6 +139,9 @@ export default function LandingPageForm({ slug, pageId, variant, ctaText, tracki
         style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "white" }}
         placeholder="Mobile number"
         type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        maxLength={16}
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
       />

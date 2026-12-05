@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, RefreshCw, CheckCircle2 } from "lucide-react";
+import { Sparkles, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
 
 interface BuildResult {
   imageUrl: string;
@@ -17,6 +17,10 @@ interface BuildResult {
     genders: string;
     dailyBudgetInr: number;
   };
+  isB2B?: boolean;
+  resolvedInterests?: Array<{ id: string; name: string }>;
+  businessBehaviors?: Array<{ id: string; name: string }>;
+  warnings?: string[];
   note: string;
 }
 
@@ -91,8 +95,19 @@ export default function PromptCampaignBuilder({ orgId, onBuilt }: { orgId: strin
           <div className="text-xs space-y-0.5" style={{ color: "var(--text-muted)" }}>
             <p>Objective: <span className="capitalize">{result.plan.objective}</span> · CTA: {result.plan.ctaLabel}</p>
             <p>Audience: {result.plan.cityNames.length ? result.plan.cityNames.join(", ") : "All of India"}, ages {result.plan.ageMin}-{result.plan.ageMax}, {result.plan.genders}</p>
+            {!!result.resolvedInterests?.length && <p>Interests: {result.resolvedInterests.map((i) => i.name).join(", ")}</p>}
+            {!!result.businessBehaviors?.length && <p>AND only: {result.businessBehaviors.map((b) => b.name).join(" / ")}</p>}
+            <p>Placements: Facebook + Instagram (no Audience Network)</p>
             <p>Daily budget: ₹{result.plan.dailyBudgetInr}</p>
           </div>
+          {!!result.warnings?.length && (
+            <div className="rounded-lg p-3 space-y-1.5" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)" }}>
+              <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: "#fbbf24" }}><AlertTriangle size={13} /> Fix before activating</p>
+              {result.warnings.map((w, i) => (
+                <p key={i} className="text-xs" style={{ color: "#fcd34d" }}>• {w}</p>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

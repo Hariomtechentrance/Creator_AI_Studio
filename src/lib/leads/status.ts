@@ -1,6 +1,11 @@
 import type { LeadStatus } from "@/types/database";
 
-export const DISPLAY_STATUSES: LeadStatus[] = ["new", "contacted", "converted", "lost"];
+// "qualified" is how the sales team tells the system a lead was a real
+// buyer — it fires a QualifiedLead event back to Meta (see /api/leads/status).
+export const DISPLAY_STATUSES: LeadStatus[] = ["new", "contacted", "qualified", "converted", "lost"];
+
+/** Statuses meaning a person confirmed this is a real prospect. */
+export const SALES_QUALIFIED_STATUSES: LeadStatus[] = ["qualified", "interested", "warm", "hot", "negotiation", "converted"];
 
 export const STATUS_META: Record<LeadStatus, { label: string; color: string; bg: string }> = {
   new: { label: "New", color: "#6366f1", bg: "rgba(99,102,241,0.15)" },

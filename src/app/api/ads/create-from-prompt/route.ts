@@ -3,7 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { interpretCampaignPrompt } from "@/lib/ai/campaignPrompt";
 import { renderAdCardPng } from "@/lib/ads/adCardRenderer";
-import { listMetaAdAccounts, searchMetaCities, searchMetaInterests, createMetaCampaign, createMetaAdSet, createMetaAd } from "@/lib/ads/metaAds";
+import { listMetaAdAccounts, searchMetaCities, createMetaCampaign, createMetaAdSet, createMetaAd, type AdSetTargeting } from "@/lib/ads/metaAds";
+import { resolveInterestQueries, resolveBusinessLayer } from "@/lib/ads/audience";
+import { getCampaignWarnings } from "@/lib/ads/campaignChecks";
 import { getBrandProfile } from "@/lib/supabase/brand";
 import type { Database } from "@/types/database";
 
@@ -53,18 +55,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 2b. Resolve any industry/B2B interests to Meta's interest IDs to eliminate junk reach.
-    const resolvedInterests: Array<{ id: string; name: string }> = [];
-    for (const q of (plan.interestQueries ?? []).slice(0, 5)) {
-      try {
-        const matches = await searchMetaInterests(adsAccount.access_token, q);
-        if (matches[0]) {
-          resolvedInterests.push({ id: matches[0].id, name: matches[0].name });
-        }
-      } catch {
-        // Continue if an interest keyword doesn't resolve
-      }
-    }
+    // 2b. Resolve industry interests — only results that actually match the keyword.
+    const { resolved: resolvedInterests, unresolved: unresolvedInterests } = await resolveInterestQueries(adsAccount.access_token, plan.interestQueries ?? []);
+
+    const adAccounts = await listMetaAdAccounts(adsAccount.access_token);
+    if (adAccounts.length === 0) throw new Error("No accessible Meta ad accounts found for this login");
+    const adAccountId = adAccounts[0].id.replace("act_", "");
+
+    const baseTargeting: AdSetTargeting = { cityKeys, ageMin: plan.ageMin, ageMax: plan.ageMax, genders: plan.genders, interests: resolvedInterests };
+    // 2c. B2B: also require "business owner" so a car owner who likes "Auto parts" isn't reached.
+    const businessLayer = plan.isB2B ? await resolveBusinessLayer(adsAccount.access_token, adAccountId, baseTargeting) : { behaviors: [], note: null };
+    const targeting: AdSetTargeting = { ...baseTargeting, businessBehaviors: businessLayer.behaviors };
 
     // 3. Render the ad creative deterministically (no AI image model) and host it.
     const png = await renderAdCardPng({
@@ -80,10 +81,6 @@ export async function POST(request: NextRequest) {
     const imageUrl = publicUrl.publicUrl;
 
     // 4. Build the real Campaign + Ad Set + Ad on Meta — always PAUSED.
-    const adAccounts = await listMetaAdAccounts(adsAccount.access_token);
-    if (adAccounts.length === 0) throw new Error("No accessible Meta ad accounts found for this login");
-    const adAccountId = adAccounts[0].id.replace("act_", "");
-
     const name = `${plan.headline.slice(0, 50)} — ${plan.objective}`;
     const { campaignId } = await createMetaCampaign({ accessToken: adsAccount.access_token, adAccountId, name, goal: plan.objective });
 
@@ -94,7 +91,7 @@ export async function POST(request: NextRequest) {
       name: `${name} — Ad Set`,
       goal: plan.objective,
       dailyBudgetInr: plan.dailyBudgetInr,
-      targeting: { cityKeys, ageMin: plan.ageMin, ageMax: plan.ageMax, genders: plan.genders, interests: resolvedInterests },
+      targeting,
       pixelId: org?.meta_pixel_id,
     });
 
@@ -131,6 +128,8 @@ export async function POST(request: NextRequest) {
           age_max: plan.ageMax,
           genders: plan.genders,
           interests: resolvedInterests.map((i) => i.name),
+          business_behaviors: businessLayer.behaviors.map((b) => b.name),
+          placements: ["facebook", "instagram"],
           is_b2b: plan.isB2B,
         } as unknown as Database["public"]["Tables"]["campaigns"]["Row"]["target_audience"],
         ai_strategy: `${plan.headline}\n\n${primaryText}\n\nCTA: ${plan.ctaLabel}\nDestination: ${destinationUrl.trim()}`,
@@ -151,6 +150,18 @@ export async function POST(request: NextRequest) {
 
     if (saveError) throw new Error(saveError.message);
 
+    const warnings = await getCampaignWarnings(supabase, {
+      orgId,
+      goal: plan.objective,
+      dailyBudgetInr: plan.dailyBudgetInr,
+      pixelId: org?.meta_pixel_id,
+      destinationUrl: destinationUrl.trim(),
+      isB2B: plan.isB2B,
+      interestsCount: resolvedInterests.length,
+    });
+    if (businessLayer.note) warnings.push(businessLayer.note);
+    if (unresolvedInterests.length) warnings.push(`No matching Meta interest for: ${unresolvedInterests.join(", ")}. Those keywords were skipped rather than mapped to an unrelated interest.`);
+
     return Response.json({
       success: true,
       campaign: savedCampaign,
@@ -159,6 +170,8 @@ export async function POST(request: NextRequest) {
       externalIds: { campaignId, adSetId, adId },
       isB2B: plan.isB2B,
       resolvedInterests,
+      businessBehaviors: businessLayer.behaviors,
+      warnings,
       note: "Built and created PAUSED on Meta from your prompt — review it in Ads Manager before activating.",
     });
   } catch (err) {

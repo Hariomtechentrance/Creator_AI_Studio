@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import Header from "@/components/layout/Header";
 import {
   Megaphone, Eye, MousePointerClick, MessageCircle, Mail, ShoppingCart,
-  Wand2, RefreshCw, Check, X, MapPin, ImagePlus, Rocket, Sparkles, Target,
+  Wand2, RefreshCw, Check, X, MapPin, ImagePlus, Rocket, Sparkles, Target, Briefcase, AlertTriangle,
 } from "lucide-react";
 import type { SocialAccount } from "@/types/database";
 import { resizeImageFile } from "@/lib/image";
@@ -54,6 +54,8 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
   const [ageMin, setAgeMin] = useState(18);
   const [ageMax, setAgeMax] = useState(65);
   const [genders, setGenders] = useState<"all" | "male" | "female">("all");
+  // Selling to businesses: adds Meta's business-owner layer and a 24+ age floor.
+  const [isB2B, setIsB2B] = useState(false);
 
   // Audience — interest targeting (B2B/industry filtering)
   const [interestSearch, setInterestSearch] = useState("");
@@ -75,7 +77,7 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
 
   // Step 6 — launch
   const [launching, setLaunching] = useState(false);
-  const [launchResult, setLaunchResult] = useState<{ note: string } | null>(null);
+  const [launchResult, setLaunchResult] = useState<{ note: string; warnings: string[]; businessBehaviors: Array<{ id: string; name: string }> } | null>(null);
 
   const metaConnected = connectedPlatforms.includes("facebook") && connectedPlatforms.includes("meta_ads");
 
@@ -209,13 +211,14 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
             ageMax,
             genders,
             interests: selectedInterests.map((i) => ({ id: i.id, name: i.name })),
+            isB2B,
           },
           creative: { headline, primaryText, cta, imageUrl: finalImageUrl, destinationUrl: destinationUrl.trim() },
         }),
       });
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? "Couldn't launch the campaign"); return; }
-      setLaunchResult({ note: data.note });
+      setLaunchResult({ note: data.note, warnings: data.warnings ?? [], businessBehaviors: data.businessBehaviors ?? [] });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't reach the server");
     } finally {
@@ -299,6 +302,12 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
                 </button>
               ))}
             </div>
+            {(goal === "awareness" || goal === "traffic" || goal === "engagement") && (
+              <p className="text-[11px] rounded-lg px-3 py-2 flex items-start gap-1.5" style={{ background: "rgba(245,158,11,0.1)", color: "#fbbf24", border: "1px solid rgba(245,158,11,0.2)" }}>
+                <AlertTriangle size={12} className="shrink-0 mt-0.5" />
+                This goal tells Meta to find the cheapest {goal === "awareness" ? "views" : goal === "traffic" ? "clicks" : "likes and comments"}, not buyers, so enquiries from it are usually low quality. Pick &quot;Collect Enquiries&quot; if you want leads.
+              </p>
+            )}
             <button onClick={() => setStep("describe")} disabled={!goal} className="w-full py-3 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>
               Next
             </button>
@@ -351,6 +360,24 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
               </div>
               {!selectedCities.length && <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>No city picked yet — leaving this empty targets all of India.</p>}
             </div>
+
+            <button
+              onClick={() => {
+                const next = !isB2B;
+                setIsB2B(next);
+                if (next && ageMin < 24) setAgeMin(Math.min(24, ageMax));
+              }}
+              className="w-full flex items-start gap-3 rounded-xl p-3 text-left"
+              style={{ background: isB2B ? "rgba(124,58,237,0.12)" : "rgba(255,255,255,0.03)", border: `1px solid ${isB2B ? "rgba(124,58,237,0.4)" : "rgba(255,255,255,0.08)"}` }}
+            >
+              <Briefcase size={16} className="shrink-0 mt-0.5" style={{ color: isB2B ? "#c4b5fd" : "var(--text-muted)" }} />
+              <span>
+                <span className="block text-sm font-semibold" style={{ color: isB2B ? "#c4b5fd" : "white" }}>I&apos;m selling to businesses (B2B)</span>
+                <span className="block text-[11px]" style={{ color: "var(--text-muted)" }}>
+                  Only reaches people Meta identifies as business owners or business Page admins, on top of your interests, and sets the minimum age to 24, so car owners and students don&apos;t fill your form.
+                </span>
+              </span>
+            </button>
 
             <div>
               <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Age range: {ageMin}–{ageMax}</p>
@@ -445,6 +472,11 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
             <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Daily budget (₹)</p>
             <input type="number" min={100} step={50} className="input w-full text-lg font-bold" value={dailyBudget} onChange={(e) => setDailyBudget(Number(e.target.value))} />
             {budgetHint && <p className="text-xs" style={{ color: "var(--text-muted)" }}>💡 AI suggestion: {budgetHint}</p>}
+            {(goal === "leads" || goal === "sales") && dailyBudget < 1000 && (
+              <p className="text-[11px] rounded-lg px-3 py-2" style={{ background: "rgba(245,158,11,0.1)", color: "#fbbf24", border: "1px solid rgba(245,158,11,0.2)" }}>
+                Below ₹1,000/day, Meta usually can&apos;t get the ~50 leads a week it needs to learn who converts, so lead quality and cost stay unstable. One well-funded leads campaign beats several small ones.
+              </p>
+            )}
             <p className="text-[11px] rounded-lg px-3 py-2" style={{ background: "rgba(245,158,11,0.1)", color: "#fbbf24", border: "1px solid rgba(245,158,11,0.2)" }}>
               This creates the campaign PAUSED on Meta — no money is spent until you review it in Meta Ads Manager and switch it on yourself.
             </p>
@@ -473,6 +505,8 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
                   <p>Goal: {GOALS.find((g) => g.id === goal)?.label}</p>
                   <p>Audience: {selectedCities.length ? selectedCities.map((c) => c.name).join(", ") : "All of India"}, ages {ageMin}-{ageMax}, {genders}</p>
                   {selectedInterests.length > 0 && <p>Interests: {selectedInterests.map((i) => i.name).join(", ")}</p>}
+                  {isB2B && <p>B2B: business owners / Page admins only (if the audience stays large enough)</p>}
+                  <p>Placements: Facebook + Instagram (no Audience Network)</p>
                   <p>Daily budget: ₹{dailyBudget}</p>
                 </div>
                 <button onClick={launchCampaign} disabled={launching} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>
@@ -484,6 +518,17 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
                 <Check size={28} className="mx-auto" style={{ color: "#34d399" }} />
                 <p className="text-sm font-bold" style={{ color: "#34d399" }}>Campaign created on Meta</p>
                 <p className="text-xs" style={{ color: "var(--text-muted)" }}>{launchResult.note}</p>
+                {launchResult.businessBehaviors.length > 0 && (
+                  <p className="text-xs" style={{ color: "var(--text-muted)" }}>B2B layer: {launchResult.businessBehaviors.map((b) => b.name).join(" / ")}</p>
+                )}
+                {launchResult.warnings.length > 0 && (
+                  <div className="rounded-lg p-3 space-y-1.5 text-left mt-3" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)" }}>
+                    <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: "#fbbf24" }}><AlertTriangle size={13} /> Fix before activating</p>
+                    {launchResult.warnings.map((w, i) => (
+                      <p key={i} className="text-xs" style={{ color: "#fcd34d" }}>• {w}</p>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

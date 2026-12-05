@@ -32,7 +32,8 @@ export default function CampaignsView({ orgId, userId, initialCampaigns }: { org
   const [saving, setSaving] = useState(false);
   const [launchingId, setLaunchingId] = useState<string | null>(null);
   const [launchNotes, setLaunchNotes] = useState<Record<string, string>>({});
-  const [insights, setInsights] = useState<Record<string, { impressions: number; clicks: number; spend: number; ctr: number; reach: number; hasData: boolean }>>({});
+  const [insights, setInsights] = useState<Record<string, { impressions: number; clicks: number; spend: number; ctr: number; reach: number; landingPageViews: number; metaLeads: number; hasData: boolean }>>({});
+  const [appLeads, setAppLeads] = useState<Record<string, { total: number; qualified: number; salesConfirmed: number; converted: number }>>({});
   const [loadingInsights, setLoadingInsights] = useState<string | null>(null);
   const [insightsError, setInsightsError] = useState<Record<string, string>>({});
   const [breakdowns, setBreakdowns] = useState<Record<string, { ageGender: { age: string; gender: string; clicks: number; impressions: number; reach: number }[]; region: { region: string; clicks: number; impressions: number; reach: number; spend: number }[] }>>({});
@@ -190,6 +191,7 @@ export default function CampaignsView({ orgId, userId, initialCampaigns }: { org
         return;
       }
       setInsights((prev) => ({ ...prev, [campaignId]: data.insights }));
+      if (data.appLeads) setAppLeads((prev) => ({ ...prev, [campaignId]: data.appLeads }));
     } catch (err) {
       setInsightsError((prev) => ({ ...prev, [campaignId]: err instanceof Error ? err.message : "Couldn't reach the server" }));
     } finally {
@@ -291,6 +293,8 @@ export default function CampaignsView({ orgId, userId, initialCampaigns }: { org
               const performance = c.performance as unknown as { campaign_id?: string; launched_platform?: string } | null;
               const isLaunchedOnMeta = performance?.launched_platform === "facebook" && !!performance?.campaign_id;
               const campaignInsights = insights[c.id];
+              const campaignLeads = appLeads[c.id];
+              const costPerQualified = campaignInsights && campaignLeads && campaignLeads.qualified > 0 ? campaignInsights.spend / campaignLeads.qualified : null;
               return (
                 <div key={c.id} className="rounded-xl p-3.5" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
                   <div className="flex items-start justify-between gap-3 mb-1">
@@ -394,6 +398,32 @@ export default function CampaignsView({ orgId, userId, initialCampaigns }: { org
                           <p className="text-sm font-bold text-white">₹{campaignInsights.spend.toFixed(2)}</p>
                           <p className="text-[9px] uppercase" style={{ color: "var(--text-muted)" }}>Spend</p>
                         </div>
+                        <div className="text-center">
+                          <p className="text-sm font-bold text-white">{campaignInsights.landingPageViews.toLocaleString()}</p>
+                          <p className="text-[9px] uppercase" style={{ color: "var(--text-muted)" }}>Page views</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-sm font-bold text-white">{campaignInsights.metaLeads.toLocaleString()}</p>
+                          <p className="text-[9px] uppercase" style={{ color: "var(--text-muted)" }}>Meta leads</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-sm font-bold" style={{ color: "#34d399" }}>{campaignLeads ? `${campaignLeads.qualified}/${campaignLeads.total}` : "—"}</p>
+                          <p className="text-[9px] uppercase" style={{ color: "var(--text-muted)" }}>Qualified / all leads</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-sm font-bold" style={{ color: "#34d399" }}>{costPerQualified !== null ? `₹${costPerQualified.toFixed(0)}` : "—"}</p>
+                          <p className="text-[9px] uppercase" style={{ color: "var(--text-muted)" }}>Per qualified lead</p>
+                        </div>
+                        {campaignLeads && campaignLeads.salesConfirmed > 0 && (
+                          <p className="col-span-4 text-[11px] text-center" style={{ color: "var(--text-muted)" }}>
+                            {campaignLeads.salesConfirmed} confirmed by your team as real prospects · {campaignLeads.converted} converted
+                          </p>
+                        )}
+                        {campaignLeads && campaignLeads.total === 0 && (campaignInsights.metaLeads > 0 || campaignInsights.landingPageViews > 0) && (
+                          <p className="col-span-4 text-[11px] rounded-lg px-2 py-1.5" style={{ background: "rgba(245,158,11,0.1)", color: "#fbbf24" }}>
+                            No leads in the app are linked to this campaign. Campaigns created before tracking tags were added can&apos;t be linked, and leads only link when the ad points at one of your landing pages. Create the campaign again to track it.
+                          </p>
+                        )}
                       </div>
                     ) : (
                       <p className="text-[11px] mt-3 pt-3" style={{ color: "var(--text-muted)", borderTop: "1px solid var(--border)" }}>
