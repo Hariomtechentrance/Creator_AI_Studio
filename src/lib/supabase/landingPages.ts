@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, LandingPage } from "@/types/database";
 import type { GeneratedLandingPage, LandingPageSection } from "@/lib/ai/landingPage";
+import type { QualifyingField } from "@/lib/leads/qualification";
 
 export interface AbVariant {
   headline: string;
@@ -97,6 +98,18 @@ export async function updateAbTest(
   const { error } = await supabase
     .from("landing_pages")
     .update({ ab_test: abTest as unknown as Database["public"]["Tables"]["landing_pages"]["Row"]["ab_test"] })
+    .eq("id", pageId);
+  return { error: error?.message ?? null };
+}
+
+export async function updateQualifyingFields(
+  supabase: SupabaseClient<Database>,
+  pageId: string,
+  fields: QualifyingField[],
+): Promise<{ error: string | null }> {
+  const { error } = await supabase
+    .from("landing_pages")
+    .update({ qualifying_fields: fields as unknown as Database["public"]["Tables"]["landing_pages"]["Row"]["qualifying_fields"] })
     .eq("id", pageId);
   return { error: error?.message ?? null };
 }

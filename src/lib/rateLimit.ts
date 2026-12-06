@@ -4,34 +4,46 @@ const REDIS_URL = process.env.REDIS_URL;
 let redis: Redis | null = null;
 if (REDIS_URL) redis = new Redis(REDIS_URL);
 
-const WINDOW_MS = 60_000;
-const MAX = 3;
+const DEFAULT_WINDOW_MS = 60_000;
+const DEFAULT_MAX = 3;
 
-async function checkLimitRedis(key: string) {
-  if (!redis) return { ok: true };
-  const now = Date.now();
-  const window = Math.floor(now / WINDOW_MS);
-  const redisKey = `rl:${key}:${window}`;
-  const val = await redis.incr(redisKey);
-  if (val === 1) await redis.pexpire(redisKey, WINDOW_MS);
-  return { ok: val <= MAX };
+export interface RateLimitOptions {
+  max?: number;
+  windowMs?: number;
 }
 
+async function checkLimitRedis(key: string, max: number, windowMs: number) {
+  if (!redis) return { ok: true };
+  const now = Date.now();
+  const window = Math.floor(now / windowMs);
+  const redisKey = `rl:${key}:${window}`;
+  const val = await redis.incr(redisKey);
+  if (val === 1) await redis.pexpire(redisKey, windowMs);
+  return { ok: val <= max };
+}
+
+// Per-process fallback when REDIS_URL isn't set — fine for a single
+// instance; with several instances each one keeps its own counts.
 const map = new Map<string, { count: number; reset: number }>();
 
-function checkLimitMemory(key: string) {
+function checkLimitMemory(key: string, max: number, windowMs: number) {
   const now = Date.now();
+  if (map.size > 10_000) {
+    for (const [k, v] of map) if (v.reset <= now) map.delete(k);
+  }
   const entry = map.get(key);
   if (!entry || entry.reset <= now) {
-    map.set(key, { count: 1, reset: now + WINDOW_MS });
+    map.set(key, { count: 1, reset: now + windowMs });
     return { ok: true };
   }
-  if (entry.count >= MAX) return { ok: false };
+  if (entry.count >= max) return { ok: false };
   entry.count += 1;
   return { ok: true };
 }
 
-export async function checkAndIncrement(key: string) {
-  if (redis) return checkLimitRedis(key);
-  return checkLimitMemory(key);
+export async function checkAndIncrement(key: string, options: RateLimitOptions = {}) {
+  const max = options.max ?? DEFAULT_MAX;
+  const windowMs = options.windowMs ?? DEFAULT_WINDOW_MS;
+  if (redis) return checkLimitRedis(key, max, windowMs);
+  return checkLimitMemory(key, max, windowMs);
 }

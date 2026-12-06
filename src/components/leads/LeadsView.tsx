@@ -7,7 +7,9 @@ import {
   Users, Plus, Search, Upload, Star, Phone, Mail, Building2, MapPin, ChevronDown, Check,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { createLead, updateLeadStatus } from "@/lib/supabase/leads";
+import { createLead } from "@/lib/supabase/leads";
+import { isUnqualifiedLead, LEAD_TAG_SPAM } from "@/lib/leads/qualification";
+import { parseTrackingData, isFromMetaAd } from "@/lib/leads/attribution";
 import { mapCsvRowToLead, parseLeadsCsv, readCsvFile } from "@/lib/leads/csv";
 import { DISPLAY_STATUSES, STATUS_META } from "@/lib/leads/status";
 import AddLeadDialog from "@/components/leads/AddLeadDialog";
@@ -74,6 +76,8 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
   const [leads, setLeads] = useState(initialLeads);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<LeadStatus | "all">("all");
+  const [filterQuality, setFilterQuality] = useState<"all" | "qualified" | "unqualified">("all");
+  const [statusError, setStatusError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [detailLeadId, setDetailLeadId] = useState<string | null>(null);
   const detailLead = leads.find((l) => l.id === detailLeadId) ?? null;
@@ -86,17 +90,38 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
     const q = search.toLowerCase();
     const matchSearch = !q || [l.name, l.email, l.phone, l.location, l.company].some((v) => (v ?? "").toLowerCase().includes(q));
     const matchStatus = filterStatus === "all" || l.status === filterStatus;
-    return matchSearch && matchStatus;
+    const unqualified = isUnqualifiedLead(l.tags);
+    const matchQuality = filterQuality === "all" || (filterQuality === "qualified" ? !unqualified : unqualified);
+    return matchSearch && matchStatus && matchQuality;
   });
 
   const handleStatusChange = async (leadId: string, status: LeadStatus) => {
     const previous = leads;
     setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status } : l)));
 
-    const supabase = createClient();
-    const { error } = await updateLeadStatus(supabase, leadId, status);
-    if (error) setLeads(previous);
+    setStatusError(null);
+    // Through the server, so "Qualified"/"Converted" can be reported back to Meta as the real outcome of the ad.
+    try {
+      const res = await fetch("/api/leads/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId, status }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLeads(previous);
+        setStatusError(data.error ?? "Couldn't update the status");
+        return;
+      }
+      if (data.lead) setLeads((prev) => prev.map((l) => (l.id === leadId ? data.lead : l)));
+    } catch {
+      setLeads(previous);
+      setStatusError("Couldn't reach the server — status not changed");
+    }
   };
+
+  const qualifiedCount = leads.filter((l) => !isUnqualifiedLead(l.tags)).length;
+  const unqualifiedCount = leads.length - qualifiedCount;
 
   const handleImportCsv = async (file: File) => {
     if (!orgId) {
@@ -190,8 +215,39 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
           </p>
         )}
 
+        {statusError && (
+          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+            {statusError}
+          </p>
+        )}
+
+        {/* Lead quality filter */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {([
+            { id: "all", label: `All (${leads.length})` },
+            { id: "qualified", label: `Qualified (${qualifiedCount})` },
+            { id: "unqualified", label: `Not a fit / spam (${unqualifiedCount})` },
+          ] as const).map((q) => (
+            <button
+              key={q.id}
+              onClick={() => setFilterQuality(q.id)}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold"
+              style={{
+                background: filterQuality === q.id ? "rgba(124,58,237,0.2)" : "var(--bg-card)",
+                border: `1px solid ${filterQuality === q.id ? "rgba(124,58,237,0.5)" : "var(--border)"}`,
+                color: filterQuality === q.id ? "#c4b5fd" : "var(--text-secondary)",
+              }}
+            >
+              {q.label}
+            </button>
+          ))}
+          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            Marking a landing-page lead <strong>Qualified</strong> or <strong>Converted</strong> tells Meta it was a real buyer.
+          </span>
+        </div>
+
         {/* Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {DISPLAY_STATUSES.map((s) => {
             const meta = STATUS_META[s];
             const count = leads.filter((l) => l.status === s).length;
@@ -248,7 +304,14 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
                         {(lead.name || lead.email || "?")[0].toUpperCase()}
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-white">{lead.name || "Unnamed"}</p>
+                        <p className="text-sm font-semibold text-white flex items-center gap-1.5">
+                          {lead.name || "Unnamed"}
+                          {isUnqualifiedLead(lead.tags) && (
+                            <span className="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase" style={{ background: "rgba(239,68,68,0.15)", color: "#f87171" }}>
+                              {lead.tags.includes(LEAD_TAG_SPAM) ? "Spam?" : "Not a fit"}
+                            </span>
+                          )}
+                        </p>
                         {lead.company && (
                           <p className="text-[11px] flex items-center gap-1" style={{ color: "var(--text-muted)" }}>
                             <Building2 size={9} /> {lead.company}
@@ -276,8 +339,17 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-xs capitalize" style={{ color: "var(--text-secondary)" }}>
-                    {lead.source.replace(/_/g, " ")}
+                  <td className="px-4 py-3 text-xs" style={{ color: "var(--text-secondary)" }}>
+                    <span className="capitalize">{lead.source.replace(/_/g, " ")}</span>
+                    {(() => {
+                      const tracking = parseTrackingData(lead.utm_data);
+                      if (!isFromMetaAd(tracking)) return null;
+                      return (
+                        <p className="text-[10px] max-w-[180px] truncate" style={{ color: "var(--text-muted)" }} title={tracking.utm_campaign}>
+                          Meta ad{tracking.utm_campaign ? ` · ${tracking.utm_campaign}` : ""}
+                        </p>
+                      );
+                    })()}
                   </td>
                   <td className="px-4 py-3">
                     <StatusSelect lead={lead} onChange={(status) => handleStatusChange(lead.id, status)} />

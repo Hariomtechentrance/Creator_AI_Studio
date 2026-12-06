@@ -15,6 +15,109 @@ export interface MetaCityResult {
   countryCode: string | null;
 }
 
+export interface MetaInterestResult {
+  id: string;
+  name: string;
+  audienceSizeLowerBound?: number;
+  audienceSizeUpperBound?: number;
+  topic?: string;
+}
+
+/** Resolves a typed query to Meta's interest targeting items (e.g. "Auto mechanic", "Car parts", "Fleet management"). */
+export async function searchMetaInterests(accessToken: string, query: string): Promise<MetaInterestResult[]> {
+  const params = new URLSearchParams({
+    type: "adinterest",
+    q: query,
+    access_token: accessToken,
+  });
+  const res = await fetch(`${GRAPH_URL}/search?${params.toString()}`);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message ?? "Couldn't search interests");
+  interface RawInterest {
+    id: string | number;
+    name: string;
+    audience_size_lower_bound?: number;
+    audience_size_upper_bound?: number;
+    topic?: string;
+  }
+  return (data.data ?? []).map((i: RawInterest) => ({
+    id: String(i.id),
+    name: i.name,
+    audienceSizeLowerBound: i.audience_size_lower_bound,
+    audienceSizeUpperBound: i.audience_size_upper_bound,
+    topic: i.topic,
+  }));
+}
+
+// Meta's interest search mixes pages and media titles into results — "Mechanic"
+// can come back as a film. Those never describe a buyer.
+const MEDIA_TITLE = /\((film|movie|tv|television|series|show|band|song|album|book|novel|magazine|video game|game|musician|singer|actor|actress|character)\b/i;
+const STOPWORDS = new Set(["and", "the", "for", "of", "in", "on", "with", "shop", "store"]);
+
+function stem(word: string): string {
+  return word.length > 4 && word.endsWith("s") ? word.slice(0, -1) : word;
+}
+
+/**
+ * Picks the search result that actually matches the keyword, instead of
+ * blindly trusting Meta's first hit. Returns null when nothing is relevant —
+ * targeting a wrong interest is worse than targeting none.
+ */
+export function pickBestInterest(query: string, candidates: MetaInterestResult[]): MetaInterestResult | null {
+  const q = query.trim().toLowerCase();
+  const qTokens = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 3 && !STOPWORDS.has(t)).map(stem);
+  let best: MetaInterestResult | null = null;
+  let bestScore = 0;
+  for (const c of candidates) {
+    if (MEDIA_TITLE.test(c.name)) continue;
+    if (c.audienceSizeUpperBound !== undefined && c.audienceSizeUpperBound < 1000) continue;
+    const name = c.name.toLowerCase();
+    let score = 0;
+    if (name === q) score += 10;
+    else if (name.includes(q) || q.includes(name)) score += 5;
+    score += qTokens.filter((t) => name.includes(t)).length * 2;
+    if (score === 0) continue;
+    const better = score > bestScore || (score === bestScore && (c.audienceSizeLowerBound ?? 0) > (best?.audienceSizeLowerBound ?? 0));
+    if (better) {
+      best = c;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+/**
+ * Meta's "Small business owners" / "Business page admins" behaviours — the
+ * closest thing Meta offers to "this person runs a business". Looked up live
+ * because Meta renames and removes behaviours and availability varies by country.
+ */
+export async function findBusinessOwnerBehaviors(accessToken: string): Promise<Array<{ id: string; name: string }>> {
+  const params = new URLSearchParams({ type: "adTargetingCategory", class: "behaviors", access_token: accessToken });
+  const res = await fetch(`${GRAPH_URL}/search?${params.toString()}`);
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't load Meta behaviours");
+  const items = (data.data ?? []) as Array<{ id: string | number; name: string; path?: string[] }>;
+  return items
+    .filter((b) => /small business owner|business page admin/i.test(`${b.name} ${(b.path ?? []).join(" ")}`))
+    .slice(0, 3)
+    .map((b) => ({ id: String(b.id), name: b.name }));
+}
+
+/** Meta's estimate of how many people a targeting spec reaches, or null if Meta couldn't estimate it. */
+export async function estimateMetaReach(
+  accessToken: string,
+  adAccountId: string,
+  targetingSpec: Record<string, unknown>,
+): Promise<{ lower: number; upper: number } | null> {
+  const params = new URLSearchParams({ targeting_spec: JSON.stringify(targetingSpec), access_token: accessToken });
+  const res = await fetch(`${GRAPH_URL}/act_${adAccountId}/reachestimate?${params.toString()}`);
+  const data = await res.json();
+  if (!res.ok || data.error) return null;
+  const row = Array.isArray(data.data) ? data.data[0] : data.data;
+  if (!row || typeof row.users_upper_bound !== "number") return null;
+  return { lower: Number(row.users_lower_bound ?? 0), upper: Number(row.users_upper_bound) };
+}
+
 /** Resolves a typed city name to Meta's internal targeting key — required before it can be used in geo_locations. */
 export async function searchMetaCities(accessToken: string, query: string): Promise<MetaCityResult[]> {
   const params = new URLSearchParams({
@@ -75,18 +178,24 @@ export async function createMetaCampaign(input: {
 
 /**
  * Objective-appropriate optimization goal — Meta requires one that matches
- * the campaign's objective. LEADS/SALES ideally optimize toward
- * on-site conversions, but that needs a Meta Pixel installed on the
- * business's website, which isn't part of this build — falling back to
- * LINK_CLICKS for those keeps the campaign valid and launchable without
- * silently pretending conversion tracking exists.
+ * the campaign's objective.
+ *
+ * LEADS without a pixel: We use LANDING_PAGE_VIEWS rather than raw
+ * LINK_CLICKS. LINK_CLICKS counts anyone who taps the link (including
+ * accidental and bot-like taps); LANDING_PAGE_VIEWS requires the actual
+ * destination page to load, filtering out low-quality clicks and producing
+ * meaningfully better lead quality. With a pixel, we upgrade to
+ * OFFSITE_CONVERSIONS (handled in createMetaAdSet).
+ *
+ * SALES: same logic — LANDING_PAGE_VIEWS without pixel,
+ * OFFSITE_CONVERSIONS with pixel.
  */
 const OPTIMIZATION_GOAL: Record<string, string> = {
   awareness: "REACH",
   traffic: "LINK_CLICKS",
   engagement: "POST_ENGAGEMENT",
-  leads: "LINK_CLICKS",
-  sales: "LINK_CLICKS",
+  leads: "LANDING_PAGE_VIEWS",
+  sales: "LANDING_PAGE_VIEWS",
 };
 
 export interface AdSetTargeting {
@@ -94,23 +203,22 @@ export interface AdSetTargeting {
   ageMin: number;
   ageMax: number;
   genders: "all" | "male" | "female";
+  interests?: Array<{ id: string; name: string }>;
+  /** B2B layer (see findBusinessOwnerBehaviors) — ANDed with the interests, so only interested people who also run a business are reached. */
+  businessBehaviors?: Array<{ id: string; name: string }>;
 }
 
-/** Ad set — the layer that actually carries budget, schedule, and targeting (who/where/how much). Always created PAUSED. */
-export async function createMetaAdSet(input: {
-  accessToken: string;
-  adAccountId: string;
-  campaignId: string;
-  name: string;
-  goal: string;
-  dailyBudgetInr: number;
-  targeting: AdSetTargeting;
-  /** When a Meta Pixel is configured and firing real Lead events (see src/lib/social/metaConversions.ts), pass it so leads/sales ad sets optimize toward actual conversions instead of falling back to LINK_CLICKS. */
-  pixelId?: string | null;
-}): Promise<{ adSetId: string }> {
-  const { accessToken, adAccountId, campaignId, name, goal, dailyBudgetInr, targeting, pixelId } = input;
-  const canOptimizeForConversions = !!pixelId && (goal === "leads" || goal === "sales");
+/**
+ * Tracking tags Meta appends to every ad click. utm_id carries the real Meta
+ * campaign id, which /api/public/lead-capture maps back to our campaign row —
+ * without it, a lead couldn't be traced to the campaign that paid for it.
+ */
+export const META_URL_TAGS =
+  "utm_source=facebook&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_id={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}";
 
+export function buildMetaTargetingSpec(targeting: AdSetTargeting): Record<string, unknown> {
+  // Meta only accepts ["home", "recent"] now (Marketing API v18+) — "lives
+  // here only" can't be requested anymore.
   const geo: Record<string, unknown> = {
     location_types: ["home", "recent"],
   };
@@ -129,9 +237,41 @@ export async function createMetaAdSet(input: {
     // Disabled (0) so geo/age/gender targeting above is honored as-is,
     // instead of Meta silently expanding the audience beyond it.
     targeting_automation: { advantage_audience: 0 },
+    // Facebook + Instagram only. Automatic placements also serve on Audience
+    // Network (ads inside third-party apps) and Messenger — Audience Network
+    // is the biggest source of accidental taps and bot form-fills.
+    publisher_platforms: ["facebook", "instagram"],
   };
   if (targeting.genders === "male") targetingSpec.genders = [1];
   if (targeting.genders === "female") targetingSpec.genders = [2];
+
+  // Entries inside one flexible_spec group are OR'd; separate groups are AND'd.
+  const flexible: Array<Record<string, unknown>> = [];
+  if (targeting.interests && targeting.interests.length > 0) {
+    flexible.push({ interests: targeting.interests.map((i) => ({ id: i.id, name: i.name })) });
+  }
+  if (targeting.businessBehaviors && targeting.businessBehaviors.length > 0) {
+    flexible.push({ behaviors: targeting.businessBehaviors.map((b) => ({ id: b.id, name: b.name })) });
+  }
+  if (flexible.length) targetingSpec.flexible_spec = flexible;
+  return targetingSpec;
+}
+
+/** Ad set — the layer that actually carries budget, schedule, and targeting (who/where/how much). Always created PAUSED. */
+export async function createMetaAdSet(input: {
+  accessToken: string;
+  adAccountId: string;
+  campaignId: string;
+  name: string;
+  goal: string;
+  dailyBudgetInr: number;
+  targeting: AdSetTargeting;
+  /** When a Meta Pixel is configured and firing real Lead events (see src/lib/social/metaConversions.ts), pass it so leads/sales ad sets optimize toward actual conversions instead of falling back to LINK_CLICKS. */
+  pixelId?: string | null;
+}): Promise<{ adSetId: string }> {
+  const { accessToken, adAccountId, campaignId, name, goal, dailyBudgetInr, targeting, pixelId } = input;
+  const canOptimizeForConversions = !!pixelId && (goal === "leads" || goal === "sales");
+  const targetingSpec = buildMetaTargetingSpec(targeting);
 
   const body = new URLSearchParams({
     name,
@@ -145,6 +285,9 @@ export async function createMetaAdSet(input: {
     access_token: accessToken,
   });
   if (canOptimizeForConversions) {
+    // "Lead" is only fired for submissions that pass the landing page's
+    // qualifying questions (see /api/public/lead-capture), so this optimises
+    // toward qualified enquiries, not every form-fill.
     body.set("promoted_object", JSON.stringify({ pixel_id: pixelId, custom_event_type: "LEAD" }));
   }
   const res = await fetch(`${GRAPH_URL}/act_${adAccountId}/adsets`, { method: "POST", body });
@@ -197,6 +340,7 @@ export async function createMetaAd(input: {
         call_to_action: { type: resolveCta(cta), value: { link: destinationUrl } },
       },
     },
+    url_tags: META_URL_TAGS,
   };
 
   const body = new URLSearchParams({
@@ -266,6 +410,7 @@ export async function createMetaVideoAd(input: {
         call_to_action: { type: resolveCta(cta), value: { link: destinationUrl } },
       },
     },
+    url_tags: META_URL_TAGS,
   };
 
   const body = new URLSearchParams({
@@ -287,7 +432,19 @@ export interface MetaCampaignInsights {
   spend: number;
   ctr: number;
   reach: number;
+  /** Real page loads after a click — far fewer than clicks when traffic is accidental. */
+  landingPageViews: number;
+  /** Lead events Meta attributed to this campaign (Pixel + Conversions API). */
+  metaLeads: number;
   hasData: boolean;
+}
+
+function actionValue(actions: Array<{ action_type?: string; value?: string }> | undefined, types: string[]): number {
+  let max = 0;
+  for (const a of actions ?? []) {
+    if (a.action_type && types.includes(a.action_type)) max = Math.max(max, Number(a.value ?? 0));
+  }
+  return max;
 }
 
 /**
@@ -300,7 +457,9 @@ export interface MetaCampaignInsights {
  */
 export async function getMetaCampaignInsights(accessToken: string, campaignId: string): Promise<MetaCampaignInsights> {
   const params = new URLSearchParams({
-    fields: "impressions,clicks,spend,ctr,reach",
+    fields: "impressions,clicks,spend,ctr,reach,actions",
+    // Lifetime, to match the in-app lead counts — Meta's default is only the last 30 days.
+    date_preset: "maximum",
     access_token: accessToken,
   });
   const res = await fetch(`${GRAPH_URL}/${campaignId}/insights?${params.toString()}`);
@@ -308,13 +467,15 @@ export async function getMetaCampaignInsights(accessToken: string, campaignId: s
   if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't fetch campaign insights");
 
   const row = data.data?.[0];
-  if (!row) return { impressions: 0, clicks: 0, spend: 0, ctr: 0, reach: 0, hasData: false };
+  if (!row) return { impressions: 0, clicks: 0, spend: 0, ctr: 0, reach: 0, landingPageViews: 0, metaLeads: 0, hasData: false };
   return {
     impressions: Number(row.impressions ?? 0),
     clicks: Number(row.clicks ?? 0),
     spend: Number(row.spend ?? 0),
     ctr: Number(row.ctr ?? 0),
     reach: Number(row.reach ?? 0),
+    landingPageViews: actionValue(row.actions, ["landing_page_view", "omni_landing_page_view"]),
+    metaLeads: actionValue(row.actions, ["lead", "offsite_conversion.fb_pixel_lead", "onsite_conversion.lead_grouped"]),
     hasData: true,
   };
 }

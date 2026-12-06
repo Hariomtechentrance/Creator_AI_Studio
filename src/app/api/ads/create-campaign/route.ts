@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { listMetaAdAccounts, createMetaCampaign, createMetaAdSet, createMetaAd } from "@/lib/ads/metaAds";
+import { listMetaAdAccounts, createMetaCampaign, createMetaAdSet, createMetaAd, type AdSetTargeting } from "@/lib/ads/metaAds";
+import { resolveBusinessLayer } from "@/lib/ads/audience";
+import { getCampaignWarnings } from "@/lib/ads/campaignChecks";
 import type { Database } from "@/types/database";
 
 interface CreateCampaignBody {
@@ -8,7 +10,16 @@ interface CreateCampaignBody {
   name?: string;
   goal?: string;
   dailyBudget?: number;
-  targeting?: { cityKeys: string[]; cityNames: string[]; ageMin: number; ageMax: number; genders: "all" | "male" | "female" };
+  targeting?: {
+    cityKeys: string[];
+    cityNames: string[];
+    ageMin: number;
+    ageMax: number;
+    genders: "all" | "male" | "female";
+    interests?: Array<{ id: string; name: string }>;
+    /** Selling to businesses — adds the business-owner layer and a 24+ age floor. */
+    isB2B?: boolean;
+  };
   creative?: { headline: string; primaryText: string; cta: string; imageUrl: string; destinationUrl: string };
 }
 
@@ -50,6 +61,16 @@ export async function POST(request: NextRequest) {
     if (adAccounts.length === 0) throw new Error("No accessible Meta ad accounts found for this login — make sure your Facebook account has an ad account set up in Business Manager");
     const adAccountId = adAccounts[0].id.replace("act_", "");
 
+    const isB2B = !!targeting.isB2B;
+    const baseTargeting: AdSetTargeting = {
+      cityKeys: targeting.cityKeys,
+      ageMin: isB2B ? Math.max(24, targeting.ageMin) : targeting.ageMin,
+      ageMax: targeting.ageMax,
+      genders: targeting.genders,
+      interests: targeting.interests,
+    };
+    const businessLayer = isB2B ? await resolveBusinessLayer(adsAccount.access_token, adAccountId, baseTargeting) : { behaviors: [], note: null };
+
     const { campaignId: metaCampaignId } = await createMetaCampaign({
       accessToken: adsAccount.access_token,
       adAccountId,
@@ -64,7 +85,7 @@ export async function POST(request: NextRequest) {
       name: `${name} — Ad Set`,
       goal,
       dailyBudgetInr: dailyBudget,
-      targeting: { cityKeys: targeting.cityKeys, ageMin: targeting.ageMin, ageMax: targeting.ageMax, genders: targeting.genders },
+      targeting: { ...baseTargeting, businessBehaviors: businessLayer.behaviors },
       pixelId: org?.meta_pixel_id,
     });
 
@@ -93,9 +114,13 @@ export async function POST(request: NextRequest) {
         budget: dailyBudget,
         target_audience: {
           cities: targeting.cityNames,
-          age_min: targeting.ageMin,
+          age_min: baseTargeting.ageMin,
           age_max: targeting.ageMax,
           genders: targeting.genders,
+          interests: (targeting.interests ?? []).map((i) => i.name),
+          business_behaviors: businessLayer.behaviors.map((b) => b.name),
+          placements: ["facebook", "instagram"],
+          is_b2b: isB2B,
         } as unknown as Database["public"]["Tables"]["campaigns"]["Row"]["target_audience"],
         ai_strategy: `${creative.primaryText}\n\nCTA: ${creative.cta}`,
         start_date: null,
@@ -115,10 +140,23 @@ export async function POST(request: NextRequest) {
 
     if (saveError) throw new Error(saveError.message);
 
+    const warnings = await getCampaignWarnings(supabase, {
+      orgId,
+      goal,
+      dailyBudgetInr: dailyBudget,
+      pixelId: org?.meta_pixel_id,
+      destinationUrl: creative.destinationUrl,
+      isB2B,
+      interestsCount: (targeting.interests ?? []).length,
+    });
+    if (businessLayer.note) warnings.push(businessLayer.note);
+
     return Response.json({
       success: true,
       campaign: savedCampaign,
       externalIds: { campaignId: metaCampaignId, adSetId, adId },
+      businessBehaviors: businessLayer.behaviors,
+      warnings,
       note: "Campaign, ad set, and ad created PAUSED on Meta — review and activate it in Ads Manager when you're ready to spend.",
     });
   } catch (err) {

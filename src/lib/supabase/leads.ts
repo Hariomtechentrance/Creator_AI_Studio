@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Lead, LeadNote, LeadSource, LeadStatus } from "@/types/database";
-import { scoreLead } from "@/lib/leads/scoring";
+import type { Database, Json, Lead, LeadNote, LeadPriority, LeadSource, LeadStatus } from "@/types/database";
+import { scoreLead, type ScoreInput } from "@/lib/leads/scoring";
+import { normalizePhoneForStorage, phoneLookupVariants } from "@/lib/leads/phone";
 
 export async function getLeads(supabase: SupabaseClient<Database>, orgId: string): Promise<Lead[]> {
   const { data } = await supabase
@@ -12,24 +13,24 @@ export async function getLeads(supabase: SupabaseClient<Database>, orgId: string
   return data ?? [];
 }
 
+/** PostgREST filter value, double-quoted so commas/dots/parentheses inside an email or phone can't break the or() expression. */
+function filterValue(value: string): string {
+  return `"${value.replace(/["\\]/g, "")}"`;
+}
+
 export async function findDuplicateLead(
   supabase: SupabaseClient<Database>,
   orgId: string,
   email: string | null,
   phone: string | null,
 ): Promise<Lead | null> {
-  if (!email && !phone) return null;
+  const clauses: string[] = [];
+  if (email?.trim()) clauses.push(`email.eq.${filterValue(email.trim())}`);
+  const phoneVariants = phoneLookupVariants(phone);
+  if (phoneVariants.length) clauses.push(`phone.in.(${phoneVariants.map(filterValue).join(",")})`);
+  if (clauses.length === 0) return null;
 
-  let query = supabase.from("leads").select("*").eq("org_id", orgId);
-  if (email && phone) {
-    query = query.or(`email.eq.${email},phone.eq.${phone}`);
-  } else if (email) {
-    query = query.eq("email", email);
-  } else if (phone) {
-    query = query.eq("phone", phone);
-  }
-
-  const { data } = await query.limit(1).maybeSingle();
+  const { data } = await supabase.from("leads").select("*").eq("org_id", orgId).or(clauses.join(",")).limit(1).maybeSingle();
   return data;
 }
 
@@ -43,6 +44,15 @@ export interface CreateLeadInput {
   source: LeadSource;
   /** Extra answers with no dedicated column (e.g. a Meta lead form's qualifying questions, ad/campaign names). */
   customFields?: Record<string, string>;
+  /** campaigns.id of the ad campaign that sent this lead, when it could be resolved from the landing page URL. */
+  sourceCampaignId?: string | null;
+  sourceUrl?: string | null;
+  /** UTM params, fbclid and Meta fbc/fbp ids — see LeadTrackingData. */
+  utmData?: Record<string, unknown>;
+  tags?: string[];
+  priority?: LeadPriority;
+  qualification?: ScoreInput["qualification"];
+  suspectedSpam?: boolean;
 }
 
 export async function createLead(
@@ -55,7 +65,8 @@ export async function createLead(
     return { lead: null, duplicate: true, error: "A lead with this email or phone already exists" };
   }
 
-  const { score, reason } = scoreLead(input);
+  const phone = normalizePhoneForStorage(input.phone);
+  const { score, reason } = scoreLead({ ...input, phone });
 
   const { data, error } = await supabase
     .from("leads")
@@ -63,14 +74,14 @@ export async function createLead(
       org_id: orgId,
       name: input.name,
       email: input.email,
-      phone: input.phone,
+      phone,
       location: input.location?.trim() || null,
       company: input.company,
       source: input.source,
       source_post_id: null,
-      source_campaign_id: null,
-      source_url: null,
-      utm_data: {},
+      source_campaign_id: input.sourceCampaignId ?? null,
+      source_url: input.sourceUrl ?? null,
+      utm_data: (input.utmData ?? {}) as Json,
       status: "new",
       pipeline_stage_entered_at: {},
       ai_score: score,
@@ -79,8 +90,8 @@ export async function createLead(
       ai_last_analyzed_at: new Date().toISOString(),
       assigned_to: null,
       assigned_at: null,
-      tags: [],
-      priority: "medium",
+      tags: input.tags ?? [],
+      priority: input.priority ?? "medium",
       preferred_channel: null,
       do_not_contact: false,
       best_contact_time: null,
