@@ -1,233 +1,147 @@
 "use client";
 
+import { LogoMark } from "@/components/layout/LogoMark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard, Users, MessageSquare, FileText,
-  Calendar, Send, BarChart3, Zap, Bot, Settings, ChevronDown,
-  ChevronRight, Sparkles, Target, Megaphone, Brain, Image as ImageIcon, Video,
-  Layers, TrendingUp, Bell, CreditCard, PlusCircle, Share2, Palette, Puzzle,
-  UserCircle, CheckCircle2, Clapperboard, PackageSearch, Rocket,
-} from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ChevronRight, Plus, X } from "lucide-react";
 import OrgSwitcher from "@/components/layout/OrgSwitcher";
 import { useSessionStore } from "@/store/useSessionStore";
+import { NAV_SECTIONS, matchNav } from "@/components/layout/nav";
+import { mobileNav, useMobileNavOpen } from "@/components/layout/mobileNav";
 
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ReactNode;
-  badge?: string;
-  badgeColor?: "purple" | "red" | "orange" | "green";
-}
-
-interface NavSection {
-  title: string;
-  items: NavItem[];
-  defaultOpen?: boolean;
-}
-
-const NAV_SECTIONS: NavSection[] = [
-  {
-    title: "Overview",
-    defaultOpen: true,
-    items: [
-      { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard size={15} /> },
-      { label: "Claude Copilot", href: "/claude-studio", icon: <Bot size={15} />, badge: "Claude", badgeColor: "purple" },
-    ],
-  },
-  {
-    title: "Brand & Strategy",
-    defaultOpen: true,
-    items: [
-      { label: "Brand Intelligence", href: "/brand", icon: <Brain size={15} />, badge: "AI", badgeColor: "purple" },
-      { label: "Brand Kit", href: "/brand-kit", icon: <Palette size={15} /> },
-      { label: "Campaigns", href: "/campaigns", icon: <Megaphone size={15} /> },
-      { label: "Run an Ad Campaign", href: "/ad-campaign", icon: <Rocket size={15} />, badge: "AI", badgeColor: "purple" },
-    ],
-  },
-  {
-    title: "Content",
-    defaultOpen: true,
-    items: [
-      { label: "Content Studio", href: "/content", icon: <FileText size={15} />, badge: "AI", badgeColor: "purple" },
-      { label: "Calendar", href: "/content/calendar", icon: <Calendar size={15} /> },
-      { label: "Publishing Hub", href: "/publish", icon: <Send size={15} /> },
-      { label: "Approvals", href: "/approvals", icon: <CheckCircle2 size={15} /> },
-      { label: "Landing Pages", href: "/landing-pages", icon: <Layers size={15} />, badge: "AI", badgeColor: "purple" },
-    ],
-  },
-  {
-    title: "Leads",
-    defaultOpen: true,
-    items: [
-      { label: "All Leads", href: "/leads", icon: <Users size={15} /> },
-      { label: "Tasks", href: "/tasks", icon: <Target size={15} /> },
-    ],
-  },
-  {
-    title: "Community",
-    defaultOpen: true,
-    items: [
-      { label: "Inbox", href: "/community", icon: <MessageSquare size={15} /> },
-      { label: "Social Accounts", href: "/social-accounts", icon: <Share2 size={15} /> },
-    ],
-  },
-  {
-    title: "AI Agents",
-    defaultOpen: true,
-    items: [
-      { label: "AI Agents", href: "/ai-agents", icon: <Bot size={15} />, badge: "Beta", badgeColor: "orange" },
-      { label: "Automations", href: "/automations", icon: <Zap size={15} /> },
-      { label: "Marketplace", href: "/marketplace", icon: <Puzzle size={15} />, badge: "Soon", badgeColor: "orange" },
-    ],
-  },
-  {
-    title: "Analytics",
-    defaultOpen: true,
-    items: [
-      { label: "Analytics", href: "/analytics", icon: <BarChart3 size={15} /> },
-      { label: "AI Insights", href: "/ai-insights", icon: <TrendingUp size={15} />, badge: "AI", badgeColor: "purple" },
-    ],
-  },
-  {
-    title: "Creative Studio",
-    defaultOpen: true,
-    items: [
-      { label: "AI Image Studio", href: "/image-generation", icon: <ImageIcon size={15} /> },
-      { label: "AI Video Studio", href: "/video-generation", icon: <Video size={15} /> },
-      { label: "AI Avatar Studio", href: "/avatar-studio", icon: <UserCircle size={15} />, badge: "AI", badgeColor: "purple" },
-      { label: "AI Video Pipeline", href: "/video-pipeline", icon: <Clapperboard size={15} />, badge: "AI", badgeColor: "purple" },
-      { label: "Product Reel", href: "/product-reel", icon: <PackageSearch size={15} />, badge: "AI", badgeColor: "purple" },
-      { label: "Textures & 3D", href: "/textures-3d", icon: <Layers size={15} /> },
-      { label: "Upscaler", href: "/upscaler", icon: <Zap size={15} /> },
-      { label: "Model Training", href: "/model-training", icon: <Brain size={15} /> },
-      { label: "Canvas", href: "/canvas", icon: <Layers size={15} /> },
-    ],
-  },
-  {
-    title: "Account",
-    defaultOpen: false,
-    items: [
-      { label: "Notifications", href: "/notifications", icon: <Bell size={15} /> },
-      { label: "Plans & Credits", href: "/pricing", icon: <CreditCard size={15} /> },
-      { label: "Settings", href: "/settings", icon: <Settings size={15} /> },
-    ],
-  },
-];
-
-const BADGE_STYLES: Record<string, string> = {
-  purple: "bg-violet-500/20 text-violet-300 border border-violet-500/30",
-  red:    "bg-red-500/20 text-red-300 border border-red-500/30",
-  orange: "bg-orange-500/20 text-orange-300 border border-orange-500/30",
-  green:  "bg-green-500/20 text-green-300 border border-green-500/30",
-};
+export { LogoMark };
 
 export default function Sidebar() {
   const pathname = usePathname();
   const org = useSessionStore((s) => s.org);
   const whiteLabelName = org?.white_label_enabled ? org.white_label_name : null;
+  const activeHref = matchNav(pathname)?.item.href ?? null;
+  const drawerOpen = useMobileNavOpen();
 
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
-    const init: Record<string, boolean> = {};
-    NAV_SECTIONS.forEach((s) => { init[s.title] = !(s.defaultOpen ?? true); });
-    return init;
-  });
+  // The drawer closes whenever the route changes, and Escape closes it too.
+  useEffect(() => { mobileNav.close(); }, [pathname]);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") mobileNav.close(); };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [drawerOpen]);
 
-  const toggleSection = (title: string) =>
-    setCollapsed((prev) => ({ ...prev, [title]: !prev[title] }));
-
-  const isActive = (href: string) =>
-    href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
+  const [closed, setClosed] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(NAV_SECTIONS.map((s) => [s.title, s.defaultOpen === false])),
+  );
 
   return (
+    <>
+    {/* Scrim behind the drawer on small screens */}
+    <div
+      className={`lg:hidden fixed inset-0 z-40 transition-opacity duration-300 ${drawerOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+      style={{ background: "rgba(23,23,28,0.32)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)" }}
+      onClick={mobileNav.close}
+      aria-hidden
+    />
     <aside
-      className="fixed left-0 top-0 h-screen w-60 flex flex-col z-40 overflow-hidden"
+      id="app-sidebar"
+      className={`fixed left-0 top-0 h-[100dvh] w-[272px] lg:w-60 flex flex-col z-50 lg:z-40 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 ${drawerOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"}`}
       style={{ background: "var(--bg-secondary)", borderRight: "1px solid var(--border)" }}
+      aria-label="Sidebar"
     >
-      {/* Logo */}
-      <div
-        className="h-14 flex items-center px-4 gap-2.5 shrink-0"
-        style={{ borderBottom: "1px solid var(--border)" }}
-      >
-        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center shrink-0">
-          <Sparkles size={13} className="text-white" />
+      {/* Brand */}
+      <div className="h-14 flex items-center gap-2.5 px-4 shrink-0">
+        <LogoMark />
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-semibold text-white leading-none tracking-tight truncate">{whiteLabelName || "GrowthPilot"}</p>
+          <p className="text-[11px] mt-1 leading-none" style={{ color: "var(--text-muted)" }}>
+            {whiteLabelName ? "Powered by GrowthPilot" : "AI Growth OS"}
+          </p>
         </div>
-        <div>
-          <p className="text-sm font-bold text-white leading-none">{whiteLabelName || "GrowthPilot"}</p>
-          <p className="text-[10px] mt-0.5" style={{ color: "var(--text-muted)" }}>{whiteLabelName ? "Powered by GrowthPilot" : "AI Growth OS"}</p>
-        </div>
+        <button onClick={mobileNav.close} className="lg:hidden btn-ghost p-1.5 -mr-1" aria-label="Close menu"><X size={17} /></button>
       </div>
 
-      {/* Quick create */}
-      <div className="px-3 pt-3 pb-1 shrink-0">
-        <Link
-          href="/content/create"
-          className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold text-white transition-all hover:opacity-90 active:scale-95"
-          style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}
-        >
-          <PlusCircle size={13} />
-          Create Content
+      {/* Create */}
+      <div className="px-3 pb-2 shrink-0">
+        <Link href="/content" className="btn-primary w-full py-2 text-[13px]">
+          <Plus size={15} strokeWidth={2.4} /> Create content
         </Link>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-2 pt-1 pb-2 space-y-0.5" style={{ scrollbarWidth: "none" }}>
+      <nav className="flex-1 overflow-y-auto px-2.5 pb-3 pt-1" style={{ scrollbarWidth: "none" }} aria-label="Main">
         {NAV_SECTIONS.map((section) => {
-          const isCollapsed = collapsed[section.title];
+          const isClosed = closed[section.title] && !section.items.some((i) => i.href === activeHref);
           return (
-            <div key={section.title} className="mb-0.5">
+            <div key={section.title} className="mt-3 first:mt-1">
               <button
-                onClick={() => toggleSection(section.title)}
-                className="w-full flex items-center justify-between px-2 py-1.5 rounded hover:bg-white/5 transition-colors"
+                onClick={() => setClosed((c) => ({ ...c, [section.title]: !isClosed }))}
+                className="group w-full flex items-center gap-1 px-2 py-1 rounded-md text-left"
+                aria-expanded={!isClosed}
               >
-                <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
-                  {section.title}
-                </span>
-                {isCollapsed
-                  ? <ChevronRight size={9} style={{ color: "var(--text-muted)" }} />
-                  : <ChevronDown size={9} style={{ color: "var(--text-muted)" }} />
-                }
+                <span className="text-[11.5px] font-medium" style={{ color: "var(--text-muted)" }}>{section.title}</span>
+                <ChevronRight
+                  size={11}
+                  className="opacity-0 group-hover:opacity-100 transition-all duration-200"
+                  style={{ color: "var(--text-muted)", transform: isClosed ? "none" : "rotate(90deg)" }}
+                />
               </button>
 
-              {!isCollapsed && (
-                <div className="space-y-0.5 mt-0.5">
-                  {section.items.map((item) => {
-                    const active = isActive(item.href);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg transition-all group"
-                        style={{
-                          background: active ? "rgba(124,58,237,0.15)" : "transparent",
-                          border: active ? "1px solid rgba(124,58,237,0.25)" : "1px solid transparent",
-                          color: active ? "#c4b5fd" : "var(--text-secondary)",
-                        }}
-                      >
-                        <span className={`shrink-0 transition-colors ${active ? "text-violet-400" : "text-gray-500 group-hover:text-gray-300"}`}>
-                          {item.icon}
-                        </span>
-                        <span className="flex-1 text-[12.5px] font-medium truncate">{item.label}</span>
-                        {item.badge && (
-                          <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold shrink-0 ${BADGE_STYLES[item.badgeColor ?? "purple"]}`}>
-                            {item.badge}
-                          </span>
-                        )}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
+              <AnimatePresence initial={false}>
+                {!isClosed && (
+                  <motion.ul
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    className="overflow-hidden space-y-px mt-0.5"
+                  >
+                    {section.items.map((item) => {
+                      const active = item.href === activeHref;
+                      const Icon = item.icon;
+                      return (
+                        <li key={item.href} className="relative">
+                          {active && (
+                            <motion.span
+                              layoutId="sidebar-active"
+                              className="absolute inset-0 rounded-lg"
+                              style={{ background: "#fff", boxShadow: "0 1px 2px rgba(23,23,28,0.06), 0 0 0 1px rgba(23,23,28,0.06)" }}
+                              transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                            >
+                              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full" style={{ background: "var(--accent)" }} />
+                            </motion.span>
+                          )}
+                          <Link
+                            href={item.href}
+                            aria-current={active ? "page" : undefined}
+                            className="relative flex items-center gap-2.5 h-9 lg:h-8 px-2.5 rounded-lg text-[13.5px] lg:text-[13px] transition-colors duration-150 hover:bg-white/[0.04]"
+                            style={{ color: active ? "var(--text-primary)" : "var(--text-secondary)", fontWeight: active ? 550 : 450 }}
+                          >
+                            <Icon size={15} strokeWidth={active ? 2.1 : 1.8} className="shrink-0 transition-colors" style={{ color: active ? "var(--accent-text)" : "var(--text-muted)" }} />
+                            <span className="flex-1 truncate">{item.label}</span>
+                            {item.tag && (
+                              <span className="text-[10px] font-medium px-1.5 py-px rounded" style={{ color: "var(--text-muted)", background: "rgba(23,23,28,0.05)", border: "1px solid var(--border)" }}>
+                                {item.tag}
+                              </span>
+                            )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </motion.ul>
+                )}
+              </AnimatePresence>
             </div>
           );
         })}
       </nav>
 
-      {/* Org / plan footer */}
-      <div className="shrink-0 p-3" style={{ borderTop: "1px solid var(--border)" }}>
+      {/* Business switcher */}
+      <div className="shrink-0 p-2.5" style={{ borderTop: "1px solid var(--border)" }}>
         <OrgSwitcher />
       </div>
     </aside>
+    </>
   );
 }

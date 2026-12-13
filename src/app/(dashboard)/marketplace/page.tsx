@@ -13,9 +13,9 @@ export default function MarketplacePage() {
   return (
     <div>
       <Header title="AI Marketplace" />
-      <div className="p-6 max-w-3xl mx-auto space-y-6">
-        <div className="rounded-2xl p-5 text-center" style={{ background: "linear-gradient(135deg,rgba(124,58,237,0.15),rgba(99,102,241,0.08))", border: "1px solid rgba(124,58,237,0.3)" }}>
-          <span className="inline-block text-xs font-bold px-3 py-1 rounded-full mb-3" style={{ background: "rgba(124,58,237,0.2)", color: "#c4b5fd" }}>Roadmap — not built yet</span>
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
+        <div className="rounded-2xl p-5 text-center" style={{ background: "linear-gradient(135deg,rgba(104,92,232,0.15),rgba(122,111,245,0.08))", border: "1px solid rgba(104,92,232,0.3)" }}>
+          <span className="inline-block text-xs font-bold px-3 py-1 rounded-full mb-3" style={{ background: "rgba(104,92,232,0.2)", color: "#3a2fa8" }}>Roadmap — not built yet</span>
           <h2 className="text-xl font-black text-white mb-1.5">The AI Marketplace is a future vision</h2>
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
             No listings, purchases, or plugin system exist yet — there&apos;s no seller/buyer infrastructure in this workspace. Here&apos;s what it&apos;s meant to become, and what you can already do today that points toward it.
@@ -25,7 +25,7 @@ export default function MarketplacePage() {
         <div className="grid sm:grid-cols-2 gap-3">
           {VISION_ITEMS.map((item) => (
             <div key={item.label} className="rounded-2xl p-4" style={{ background: "var(--bg-card)", border: "1px dashed var(--border)" }}>
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-2" style={{ background: "rgba(124,58,237,0.15)", color: "#a78bfa" }}>{item.icon}</div>
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-2" style={{ background: "rgba(104,92,232,0.15)", color: "#4c40c8" }}>{item.icon}</div>
               <p className="text-sm font-bold text-white">{item.label}</p>
               <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{item.desc}</p>
             </div>

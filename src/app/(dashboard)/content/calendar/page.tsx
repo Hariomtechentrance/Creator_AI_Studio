@@ -36,27 +36,27 @@ export default async function ContentCalendarPage() {
   return (
     <div>
       <Header title="Content Calendar" />
-      <div className="p-6 max-w-3xl mx-auto space-y-4">
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-4">
         {days.length === 0 ? (
           <div className="text-center py-16">
             <CalendarDays size={32} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
             <p className="text-sm font-semibold" style={{ color: "var(--text-muted)" }}>Nothing scheduled yet</p>
             <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
               Generate content in{" "}
-              <Link href="/content" className="underline" style={{ color: "#a78bfa" }}>Content Studio</Link>{" "}
+              <Link href="/content" className="underline" style={{ color: "#4c40c8" }}>Content Studio</Link>{" "}
               and schedule it to see it here.
             </p>
           </div>
         ) : (
           days.map(([day, posts]) => (
             <div key={day}>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>
                 {new Date(day).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
               </p>
               <div className="space-y-2">
                 {posts.map((post) => (
                   <div key={post.id} className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-                    <span className="text-xs font-bold shrink-0 w-14" style={{ color: "#a78bfa" }}>
+                    <span className="text-xs font-bold shrink-0 w-14" style={{ color: "#4c40c8" }}>
                       {new Date(post.scheduled_at as string).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
                     </span>
                     <div className="flex-1 min-w-0">

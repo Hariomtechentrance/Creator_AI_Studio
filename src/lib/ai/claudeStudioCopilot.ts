@@ -1,4 +1,4 @@
-import { getAnthropicClient } from "@/lib/ai/anthropic";
+import { getAnthropicClient, CLAUDE_MODEL } from "@/lib/ai/anthropic";
 import type { BrandProfile } from "@/types/database";
 
 export interface GeneratedSocialPost {
@@ -179,7 +179,7 @@ export async function executeClaudeStudioPrompt(input: {
 
   const client = getAnthropicClient();
   const response = await client.messages.create({
-    model: "claude-3-5-sonnet-20241022",
+    model: CLAUDE_MODEL,
     max_tokens: 4096,
     system: SYSTEM_PROMPT,
     output_config: { format: { type: "json_schema", schema: RESPONSE_SCHEMA } },

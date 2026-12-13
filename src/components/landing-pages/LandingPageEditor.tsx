@@ -160,7 +160,7 @@ function EditorBody({ page, onOpenChange, onSaved }: { page: LandingPage; onOpen
   return (
     <Dialog.Root open onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50" style={{ background: "rgba(0,0,0,0.6)" }} />
+        <Dialog.Overlay className="fixed inset-0 z-50" style={{ background: "rgba(23,23,28,0.28)" }} />
         <Dialog.Content
           className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-xl rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto"
           style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)" }}
@@ -171,17 +171,17 @@ function EditorBody({ page, onOpenChange, onSaved }: { page: LandingPage; onOpen
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Headline</label>
+            <label className="block text-xs font-semibold tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>Headline</label>
             <input className="input w-full" value={headline} onChange={(e) => setHeadline(e.target.value)} />
-            <label className="block text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Subheadline</label>
+            <label className="block text-xs font-semibold tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>Subheadline</label>
             <input className="input w-full" value={subheadline} onChange={(e) => setSubheadline(e.target.value)} />
-            <label className="block text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>CTA button text</label>
+            <label className="block text-xs font-semibold tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>CTA button text</label>
             <input className="input w-full" value={ctaText} onChange={(e) => setCtaText(e.target.value)} />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Sections</label>
+              <label className="text-xs font-semibold tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>Sections</label>
               <button onClick={addSection} className="btn-secondary px-2.5 py-1 text-xs flex items-center gap-1"><Plus size={11} /> Add</button>
             </div>
             {sections.map((s, i) => (
@@ -190,7 +190,7 @@ function EditorBody({ page, onOpenChange, onSaved }: { page: LandingPage; onOpen
                   <input className="input flex-1 text-sm" value={s.heading} onChange={(e) => updateSection(i, "heading", e.target.value)} placeholder="Heading" />
                   <button onClick={() => moveSection(i, -1)} disabled={i === 0} className="p-1.5 rounded-lg hover:bg-white/10 disabled:opacity-30"><ArrowUp size={13} /></button>
                   <button onClick={() => moveSection(i, 1)} disabled={i === sections.length - 1} className="p-1.5 rounded-lg hover:bg-white/10 disabled:opacity-30"><ArrowDown size={13} /></button>
-                  <button onClick={() => removeSection(i)} className="p-1.5 rounded-lg hover:bg-white/10"><Trash2 size={13} style={{ color: "#f87171" }} /></button>
+                  <button onClick={() => removeSection(i)} className="p-1.5 rounded-lg hover:bg-white/10"><Trash2 size={13} style={{ color: "#d9363e" }} /></button>
                 </div>
                 <textarea className="input w-full text-sm resize-none" rows={2} value={s.body} onChange={(e) => updateSection(i, "body", e.target.value)} placeholder="Body" />
               </div>
@@ -207,10 +207,10 @@ function EditorBody({ page, onOpenChange, onSaved }: { page: LandingPage; onOpen
               </div>
             </div>
             <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Shown after Name / Mobile / City; all are required. Tap an option to mark it as <span style={{ color: "#f87171" }}>not a buyer</span>. Those leads are still saved, but tagged &quot;disqualified&quot;, scored low, and never reported to Meta as a Lead, so Meta stops finding more people like them.
+              Shown after Name / Mobile / City; all are required. Tap an option to mark it as <span style={{ color: "#d9363e" }}>not a buyer</span>. Those leads are still saved, but tagged &quot;disqualified&quot;, scored low, and never reported to Meta as a Lead, so Meta stops finding more people like them.
             </p>
             {qFields.length === 0 && (
-              <p className="text-[11px] rounded-lg px-2.5 py-2" style={{ background: "rgba(245,158,11,0.1)", color: "#fbbf24" }}>
+              <p className="text-[11px] rounded-lg px-2.5 py-2" style={{ background: "rgba(245,158,11,0.1)", color: "#a8640c" }}>
                 No questions yet. Without them, every form-fill counts as a lead, including people who aren&apos;t buyers.
               </p>
             )}
@@ -224,7 +224,7 @@ function EditorBody({ page, onOpenChange, onSaved }: { page: LandingPage; onOpen
                       <option value="select">Choice</option>
                       <option value="text">Free text</option>
                     </select>
-                    <button onClick={() => removeQField(i)} className="p-1.5 rounded-lg hover:bg-white/10"><Trash2 size={13} style={{ color: "#f87171" }} /></button>
+                    <button onClick={() => removeQField(i)} className="p-1.5 rounded-lg hover:bg-white/10"><Trash2 size={13} style={{ color: "#d9363e" }} /></button>
                   </div>
                   {f.type === "select" && (
                     <>
@@ -238,7 +238,7 @@ function EditorBody({ page, onOpenChange, onSaved }: { page: LandingPage; onOpen
                                 key={o}
                                 onClick={() => toggleDisqualify(i, o)}
                                 className="text-[11px] px-2 py-0.5 rounded-full"
-                                style={{ background: rejected ? "rgba(239,68,68,0.15)" : "rgba(16,185,129,0.12)", color: rejected ? "#f87171" : "#34d399", border: `1px solid ${rejected ? "rgba(239,68,68,0.3)" : "rgba(16,185,129,0.25)"}` }}
+                                style={{ background: rejected ? "rgba(239,68,68,0.15)" : "rgba(16,185,129,0.12)", color: rejected ? "#d9363e" : "#0e9f6e", border: `1px solid ${rejected ? "rgba(239,68,68,0.3)" : "rgba(16,185,129,0.25)"}` }}
                               >
                                 {rejected ? "✕ " : "✓ "}{o}
                               </button>
@@ -264,9 +264,9 @@ function EditorBody({ page, onOpenChange, onSaved }: { page: LandingPage; onOpen
               <button
                 onClick={() => setAbEnabled(!abEnabled)}
                 className="w-9 h-5 rounded-full relative transition-colors shrink-0"
-                style={{ background: abEnabled ? "#7c3aed" : "var(--border)" }}
+                style={{ background: abEnabled ? "#685ce8" : "var(--border)" }}
               >
-                <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style={{ left: abEnabled ? 18 : 2 }} />
+                <span className="absolute top-0.5 w-4 h-4 rounded-full bg-[#fff] transition-all" style={{ left: abEnabled ? 18 : 2 }} />
               </button>
               <span className="text-sm font-semibold text-white flex items-center gap-1.5"><FlaskConical size={13} /> A/B test this page</span>
             </div>
@@ -283,7 +283,7 @@ function EditorBody({ page, onOpenChange, onSaved }: { page: LandingPage; onOpen
                     <div key={v} className="rounded-lg p-2.5 text-xs" style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
                       <p className="font-bold text-white uppercase mb-1">Variant {v}</p>
                       <p style={{ color: "var(--text-muted)" }}>{stats[v].views} views · {stats[v].conversions} conversions</p>
-                      <p className="font-semibold" style={{ color: "#a78bfa" }}>{rate(stats[v])}% conversion</p>
+                      <p className="font-semibold" style={{ color: "#4c40c8" }}>{rate(stats[v])}% conversion</p>
                     </div>
                   ))}
                 </div>
@@ -291,7 +291,7 @@ function EditorBody({ page, onOpenChange, onSaved }: { page: LandingPage; onOpen
             )}
           </div>
 
-          {error && <p className="text-xs" style={{ color: "#f87171" }}>{error}</p>}
+          {error && <p className="text-xs" style={{ color: "#d9363e" }}>{error}</p>}
           <button onClick={handleSave} disabled={saving} className="btn-primary w-full justify-center py-2.5">
             {saving ? <span className="spinner" /> : "Save Changes"}
           </button>

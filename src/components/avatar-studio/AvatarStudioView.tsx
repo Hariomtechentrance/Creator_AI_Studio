@@ -2,7 +2,7 @@
 
 import Header from "@/components/layout/Header";
 import { useEffect, useState } from "react";
-import { UserCircle, Mic, Wand2, Download, Sparkles } from "lucide-react";
+import { UserCircle, Mic, PenLine, Download } from "lucide-react";
 
 interface Avatar {
   id: string;
@@ -119,7 +119,7 @@ export default function AvatarStudioView({ orgId }: { orgId: string | null }) {
         {/* Left — avatar/voice/cost */}
         <div className="w-80 shrink-0 overflow-y-auto p-4 space-y-5" style={{ borderRight: "1px solid var(--border)", background: "var(--bg-secondary)" }}>
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Avatar</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Avatar</label>
             <div className="grid grid-cols-3 gap-2">
               {avatars.map((a) => (
                 <button
@@ -127,7 +127,7 @@ export default function AvatarStudioView({ orgId }: { orgId: string | null }) {
                   onClick={() => setAvatarId(a.id)}
                   title={a.name}
                   className="aspect-square rounded-xl overflow-hidden border transition-all"
-                  style={{ borderColor: avatarId === a.id ? "rgba(124,58,237,0.7)" : "var(--border)", borderWidth: avatarId === a.id ? 2 : 1 }}
+                  style={{ borderColor: avatarId === a.id ? "rgba(104,92,232,0.7)" : "var(--border)", borderWidth: avatarId === a.id ? 2 : 1 }}
                 >
                   {a.previewUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -143,7 +143,7 @@ export default function AvatarStudioView({ orgId }: { orgId: string | null }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Voice</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Voice</label>
             <select value={voiceId} onChange={(e) => setVoiceId(e.target.value)} className="input w-full">
               {voices.map((v) => (
                 <option key={v.id} value={v.id}>{v.name}{v.language ? ` — ${v.language}` : ""}</option>
@@ -154,7 +154,7 @@ export default function AvatarStudioView({ orgId }: { orgId: string | null }) {
           <div className="rounded-xl p-3 text-xs" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)" }}>
             <div className="flex justify-between">
               <span style={{ color: "var(--text-muted)" }}>Cost</span>
-              <span style={{ color: "#fbbf24" }} className="font-bold">{COST} credits</span>
+              <span style={{ color: "#a8640c" }} className="font-bold">{COST} credits</span>
             </div>
             <div className="flex justify-between mt-1">
               <span style={{ color: "var(--text-muted)" }}>Est. time</span>
@@ -172,7 +172,7 @@ export default function AvatarStudioView({ orgId }: { orgId: string | null }) {
                   key={m}
                   onClick={() => { setMode(m); setPreviewScript(null); setError(""); }}
                   className="flex-1 py-2.5 text-sm font-semibold transition-all"
-                  style={{ background: mode === m ? "rgba(124,58,237,0.2)" : "transparent", color: mode === m ? "#a78bfa" : "var(--text-muted)" }}
+                  style={{ background: mode === m ? "rgba(104,92,232,0.2)" : "transparent", color: mode === m ? "#4c40c8" : "var(--text-muted)" }}
                 >
                   {m === "idea" ? "Describe an Idea" : "Write Script"}
                 </button>
@@ -190,12 +190,12 @@ export default function AvatarStudioView({ orgId }: { orgId: string | null }) {
                     className="input flex-1 resize-none"
                   />
                   <button onClick={previewFromIdea} disabled={!ideaText.trim() || previewing} className="btn-secondary px-4 self-stretch" style={{ minWidth: 130 }}>
-                    {previewing ? <span className="spinner" /> : <><Sparkles size={15} /> Write Script</>}
+                    {previewing ? <span className="spinner" /> : <><PenLine size={15} /> Write Script</>}
                   </button>
                 </div>
                 {previewScript !== null && (
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-secondary)" }}>Script (edit before generating)</label>
+                    <label className="block text-xs font-semibold tracking-[0.01em] mb-1" style={{ color: "var(--text-secondary)" }}>Script (edit before generating)</label>
                     <textarea value={previewScript} onChange={(e) => setPreviewScript(e.target.value)} rows={4} className="input w-full resize-none" />
                   </div>
                 )}
@@ -211,7 +211,7 @@ export default function AvatarStudioView({ orgId }: { orgId: string | null }) {
             )}
 
             <button onClick={generate} disabled={!canGenerate || !avatarId || !voiceId || generating} className="btn-primary w-full justify-center py-2.5">
-              {generating ? <span className="spinner" /> : <><Wand2 size={15} /> Generate Avatar Video</>}
+              {generating ? <span className="spinner" /> : <><PenLine size={15} /> Generate Avatar Video</>}
             </button>
           </div>
 
@@ -230,7 +230,7 @@ export default function AvatarStudioView({ orgId }: { orgId: string | null }) {
               </div>
             ) : error ? (
               <div className="text-center max-w-sm">
-                <p className="text-sm font-semibold" style={{ color: "#f87171" }}>{error}</p>
+                <p className="text-sm font-semibold" style={{ color: "#d9363e" }}>{error}</p>
               </div>
             ) : videoUrl ? (
               <div className="w-full max-w-sm space-y-4">
@@ -240,7 +240,7 @@ export default function AvatarStudioView({ orgId }: { orgId: string | null }) {
                     <Download size={15} /> Download
                   </a>
                   <button className="btn-secondary px-6" onClick={() => setVideoUrl("")}>
-                    <Wand2 size={15} /> Generate Another
+                    <PenLine size={15} /> Generate Another
                   </button>
                 </div>
               </div>

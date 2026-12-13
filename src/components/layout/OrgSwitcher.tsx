@@ -8,6 +8,27 @@ import { Check, ChevronsUpDown, PlusCircle, X } from "lucide-react";
 import { useSessionStore } from "@/store/useSessionStore";
 import { createClient } from "@/lib/supabase/client";
 
+/** A calm monogram tile; the hue is picked from the name so each business is recognisable. */
+function OrgAvatar({ name, size = 28 }: { name?: string | null; size?: number }) {
+  const hues = [250, 215, 160, 30, 330, 190];
+  const hue = hues[((name ?? "G").charCodeAt(0) || 0) % hues.length];
+  return (
+    <span
+      className="flex items-center justify-center font-semibold text-[#fff] shrink-0"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.28,
+        fontSize: size * 0.42,
+        background: `linear-gradient(145deg, hsl(${hue} 45% 42%), hsl(${hue} 50% 28%))`,
+        boxShadow: "inset 0 1px 0 rgba(23,23,28,0.2), 0 0 0 1px rgba(23,23,28,0.06)",
+      }}
+    >
+      {name?.[0]?.toUpperCase() ?? "G"}
+    </span>
+  );
+}
+
 export default function OrgSwitcher() {
   const router = useRouter();
   const org = useSessionStore((s) => s.org);
@@ -36,53 +57,29 @@ export default function OrgSwitcher() {
     <>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <button className="w-full flex items-center gap-2.5 p-2 rounded-xl cursor-pointer hover:bg-white/5 transition-colors outline-none">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center text-xs font-bold text-white shrink-0">
-              {org?.name?.[0]?.toUpperCase() ?? "G"}
-            </div>
+          <button className="w-full flex items-center gap-2.5 p-1.5 rounded-lg cursor-pointer hover:bg-white/[0.045] transition-colors outline-none">
+            <OrgAvatar name={org?.name} />
             <div className="flex-1 min-w-0 text-left">
-              <p className="text-xs font-semibold text-white truncate">{org?.name ?? "My Organization"}</p>
-              <p className="text-[10px] capitalize" style={{ color: "var(--text-muted)" }}>{org ? `${org.plan_tier} Plan` : "Free Plan"}</p>
+              <p className="text-[13px] font-medium text-white truncate leading-tight">{org?.name ?? "My Organization"}</p>
+              <p className="text-[11.5px] capitalize leading-tight mt-0.5" style={{ color: "var(--text-muted)" }}>{org ? `${org.plan_tier} plan` : "Free plan"}</p>
             </div>
-            <ChevronsUpDown size={12} className="text-gray-600 shrink-0" />
+            <ChevronsUpDown size={13} className="shrink-0" style={{ color: "var(--text-muted)" }} />
           </button>
         </DropdownMenu.Trigger>
 
         <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            align="start"
-            side="top"
-            sideOffset={8}
-            className="min-w-56 rounded-xl p-1.5 z-50"
-            style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)", boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }}
-          >
-            <DropdownMenu.Label
-              className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-widest"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Your businesses
-            </DropdownMenu.Label>
+          <DropdownMenu.Content align="start" side="top" sideOffset={8} className="menu w-[216px]">
+            <DropdownMenu.Label className="menu-label">Your businesses</DropdownMenu.Label>
             {orgs.map((o) => (
-              <DropdownMenu.Item
-                key={o.id}
-                onSelect={() => handleSwitch(o.id)}
-                className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm cursor-pointer outline-none transition-colors hover:bg-white/5"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                <div className="w-5 h-5 rounded-md bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center text-[10px] font-bold text-white shrink-0">
-                  {o.name[0]?.toUpperCase() ?? "?"}
-                </div>
+              <DropdownMenu.Item key={o.id} onSelect={() => handleSwitch(o.id)} className="menu-item">
+                <OrgAvatar name={o.name} size={20} />
                 <span className="flex-1 truncate">{o.name}</span>
-                {o.id === org?.id && <Check size={13} className="text-violet-400 shrink-0" />}
+                {o.id === org?.id && <Check size={13} className="shrink-0" style={{ color: "var(--accent-text)" }} />}
                 {switching === o.id && <span className="spinner" style={{ width: 12, height: 12 }} />}
               </DropdownMenu.Item>
             ))}
-            <DropdownMenu.Separator style={{ height: 1, background: "var(--border)", margin: "4px 0" }} />
-            <DropdownMenu.Item
-              onSelect={() => setCreateOpen(true)}
-              className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm cursor-pointer outline-none transition-colors hover:bg-white/5"
-              style={{ color: "#c4b5fd" }}
-            >
+            <DropdownMenu.Separator className="menu-separator" />
+            <DropdownMenu.Item onSelect={() => setCreateOpen(true)} className="menu-item">
               <PlusCircle size={14} /> Add another business
             </DropdownMenu.Item>
           </DropdownMenu.Content>
@@ -134,7 +131,7 @@ function CreateBusinessDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50" style={{ background: "rgba(0,0,0,0.6)" }} />
+        <Dialog.Overlay className="fixed inset-0 z-50" style={{ background: "rgba(23,23,28,0.28)" }} />
         <Dialog.Content
           className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md rounded-2xl p-5 space-y-4"
           style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)" }}
@@ -148,7 +145,7 @@ function CreateBusinessDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
+              <label className="block text-xs font-semibold mb-1.5 tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>
                 Business name
               </label>
               <input
@@ -163,7 +160,7 @@ function CreateBusinessDialog({ open, onOpenChange }: { open: boolean; onOpenCha
             </div>
 
             {error && (
-              <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+              <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
                 {error}
               </p>
             )}

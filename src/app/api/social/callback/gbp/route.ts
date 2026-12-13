@@ -10,13 +10,13 @@ export async function GET(request: NextRequest) {
   const stateParam = request.nextUrl.searchParams.get("state");
   const errorParam = request.nextUrl.searchParams.get("error");
 
-  if (errorParam) return NextResponse.redirect(new URL(`/social-accounts?error=${encodeURIComponent(errorParam)}`, request.url));
-  if (!code || !stateParam) return NextResponse.redirect(new URL("/social-accounts?error=missing_code", request.url));
+  if (errorParam) return NextResponse.redirect(new URL(`/business-profile?error=${encodeURIComponent(errorParam)}`, request.url));
+  if (!code || !stateParam) return NextResponse.redirect(new URL("/business-profile?error=missing_code", request.url));
 
   const state = parseOAuthState(stateParam);
   const cookieNonce = request.cookies.get(OAUTH_NONCE_COOKIE)?.value;
   if (!state || !cookieNonce || state.nonce !== cookieNonce) {
-    return NextResponse.redirect(new URL("/social-accounts?error=invalid_state", request.url));
+    return NextResponse.redirect(new URL("/business-profile?error=invalid_state", request.url));
   }
 
   try {
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     const locations = await listGbpLocations(tokens.access_token);
 
     if (locations.length === 0) {
-      return NextResponse.redirect(new URL("/social-accounts?error=gbp_no_locations", request.url));
+      return NextResponse.redirect(new URL("/business-profile?error=gbp_no_locations", request.url));
     }
 
     const admin = createAdminClient();
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
           platform: "google_business",
           account_id: loc.resource,
           account_name: loc.title,
-          account_username: null,
+          account_username: loc.address || null,
           account_avatar: null,
           account_type: "location",
           access_token: tokens.access_token,
@@ -54,13 +54,21 @@ export async function GET(request: NextRequest) {
         },
         { onConflict: "org_id,platform,account_id" },
       );
+      // Remember the public review link and place ID straight away.
+      const { data: saved } = await admin.from("social_accounts").select("id").eq("org_id", state.orgId).eq("platform", "google_business").eq("account_id", loc.resource).single();
+      if (saved) {
+        await admin.from("gbp_settings").upsert(
+          { social_account_id: saved.id, org_id: state.orgId, place_id: loc.placeId, review_link: loc.newReviewUri, maps_link: loc.mapsUri, updated_at: new Date().toISOString() },
+          { onConflict: "social_account_id" },
+        );
+      }
     }
 
-    const response = NextResponse.redirect(new URL("/social-accounts?connected=gbp", request.url));
+    const response = NextResponse.redirect(new URL("/business-profile?connected=1", request.url));
     response.cookies.delete(OAUTH_NONCE_COOKIE);
     return response;
   } catch (err) {
     const message = err instanceof Error ? err.message : "connection_failed";
-    return NextResponse.redirect(new URL(`/social-accounts?error=${encodeURIComponent(message)}`, request.url));
+    return NextResponse.redirect(new URL(`/business-profile?error=${encodeURIComponent(message)}`, request.url));
   }
 }

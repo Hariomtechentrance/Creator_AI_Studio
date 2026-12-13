@@ -64,8 +64,8 @@ export default function TeamSection({ orgId, canManage, members }: TeamSectionPr
         {members.map((m) => (
           <div key={m.id} className="flex items-center gap-3 py-2" style={{ borderBottom: "1px solid var(--border)" }}>
             <div
-              className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
-              style={{ background: "linear-gradient(135deg,#7c3aed,#6366f1)" }}
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[#fff] text-xs font-bold shrink-0"
+              style={{ background: "linear-gradient(135deg,#685ce8,#7a6ff5)" }}
             >
               {m.profile?.full_name?.[0]?.toUpperCase() ?? m.profile?.email?.[0]?.toUpperCase() ?? "?"}
             </div>
@@ -84,7 +84,7 @@ export default function TeamSection({ orgId, canManage, members }: TeamSectionPr
       {canManage && (
         <form onSubmit={handleInvite} className="flex items-end gap-2 pt-2">
           <div className="flex-1">
-            <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
+            <label className="block text-xs font-semibold mb-1.5 tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>
               Invite by email
             </label>
             <input
@@ -134,12 +134,12 @@ export default function TeamSection({ orgId, canManage, members }: TeamSectionPr
       )}
 
       {error && (
-        <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+        <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
           {error}
         </p>
       )}
       {success && (
-        <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(16,185,129,0.1)", color: "#34d399", border: "1px solid rgba(16,185,129,0.2)" }}>
+        <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(16,185,129,0.1)", color: "#0e9f6e", border: "1px solid rgba(16,185,129,0.2)" }}>
           {success}
         </p>
       )}

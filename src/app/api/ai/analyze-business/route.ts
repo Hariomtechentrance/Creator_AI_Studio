@@ -47,10 +47,18 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Complete brand onboarding before generating AI insights" }, { status: 400 });
   }
 
-  const leads = await getLeads(supabase, orgId);
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  const [leads, adRows, websiteRow, campaignRows] = await Promise.all([
+    getLeads(supabase, orgId),
+    // Both tables come from migration 019; if it isn't applied yet the analysis just runs without them.
+    supabase.from("ad_insights_daily").select("*").eq("org_id", orgId).gte("date", since).limit(5000),
+    supabase.from("org_websites").select("*").eq("org_id", orgId).order("created_at").limit(1).maybeSingle(),
+    supabase.from("campaigns").select("id, name").eq("org_id", orgId),
+  ]);
+  const campaignNames = Object.fromEntries((campaignRows.data ?? []).map((c) => [c.id, c.name]));
 
   try {
-    const result = await analyzeBusiness({ org, brandProfile, leads });
+    const result = await analyzeBusiness({ org, brandProfile, leads, adInsights: adRows.data ?? [], campaignNames, website: websiteRow.data ?? null });
 
     await supabase
       .from("brand_profiles")
@@ -73,7 +81,7 @@ export async function POST(request: NextRequest) {
       recommendations: result.recommendations as unknown as Database["public"]["Tables"]["ai_reports"]["Row"]["recommendations"],
       red_flags: result.redFlags as unknown as Database["public"]["Tables"]["ai_reports"]["Row"]["red_flags"],
       opportunities: result.opportunities as unknown as Database["public"]["Tables"]["ai_reports"]["Row"]["opportunities"],
-      generated_by: "claude-opus-4-8",
+      generated_by: result.generatedBy ?? "unknown",
     });
 
     if (result.redFlags.length > 0) {

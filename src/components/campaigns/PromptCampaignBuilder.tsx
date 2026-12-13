@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
+import { PenLine, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
 
 interface BuildResult {
   imageUrl: string;
@@ -57,9 +57,9 @@ export default function PromptCampaignBuilder({ orgId, onBuilt }: { orgId: strin
   };
 
   return (
-    <div className="rounded-2xl p-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid rgba(124,58,237,0.3)" }}>
-      <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "#c4b5fd" }}>
-        <Sparkles size={14} /> Describe Your Campaign — AI Builds It
+    <div className="rounded-2xl p-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid rgba(104,92,232,0.3)" }}>
+      <p className="text-xs font-bold tracking-[0.01em] flex items-center gap-1.5" style={{ color: "#3a2fa8" }}>
+        <PenLine size={14} /> Describe Your Campaign — AI Builds It
       </p>
       <p className="text-xs" style={{ color: "var(--text-muted)" }}>
         One sentence is enough. AI picks the objective, writes the copy and hashtags, builds the creative, and launches it on Meta — always PAUSED for your review, never active automatically.
@@ -77,20 +77,20 @@ export default function PromptCampaignBuilder({ orgId, onBuilt }: { orgId: strin
         value={destinationUrl}
         onChange={(e) => setDestinationUrl(e.target.value)}
       />
-      {error && <p className="text-xs" style={{ color: "#f87171" }}>{error}</p>}
+      {error && <p className="text-xs" style={{ color: "#d9363e" }}>{error}</p>}
       <button onClick={handleBuild} disabled={building || !orgId || !prompt.trim() || !destinationUrl.trim()} className="btn-primary w-full justify-center py-2.5">
-        {building ? (<><RefreshCw size={14} className="animate-spin" /> Building on Meta…</>) : (<><Sparkles size={14} /> Build Campaign</>)}
+        {building ? (<><RefreshCw size={14} className="animate-spin" /> Building on Meta…</>) : (<><PenLine size={14} /> Build Campaign</>)}
       </button>
 
       {result && (
         <div className="rounded-xl p-4 space-y-3 mt-2" style={{ background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.25)" }}>
-          <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: "#34d399" }}><CheckCircle2 size={14} /> {result.note}</p>
+          <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: "#0e9f6e" }}><CheckCircle2 size={14} /> {result.note}</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={result.imageUrl} alt="Ad creative" className="w-full max-w-xs mx-auto rounded-lg" />
           <div className="text-sm space-y-1">
             <p className="font-bold text-white">{result.plan.headline}</p>
             <p style={{ color: "var(--text-secondary)" }}>{result.plan.primaryText}</p>
-            <p className="text-xs" style={{ color: "#c4b5fd" }}>{result.plan.hashtags.map((h) => `#${h}`).join(" ")}</p>
+            <p className="text-xs" style={{ color: "#3a2fa8" }}>{result.plan.hashtags.map((h) => `#${h}`).join(" ")}</p>
           </div>
           <div className="text-xs space-y-0.5" style={{ color: "var(--text-muted)" }}>
             <p>Objective: <span className="capitalize">{result.plan.objective}</span> · CTA: {result.plan.ctaLabel}</p>
@@ -102,9 +102,9 @@ export default function PromptCampaignBuilder({ orgId, onBuilt }: { orgId: strin
           </div>
           {!!result.warnings?.length && (
             <div className="rounded-lg p-3 space-y-1.5" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)" }}>
-              <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: "#fbbf24" }}><AlertTriangle size={13} /> Fix before activating</p>
+              <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: "#a8640c" }}><AlertTriangle size={13} /> Fix before activating</p>
               {result.warnings.map((w, i) => (
-                <p key={i} className="text-xs" style={{ color: "#fcd34d" }}>• {w}</p>
+                <p key={i} className="text-xs" style={{ color: "#a8640c" }}>• {w}</p>
               ))}
             </div>
           )}

@@ -1,4 +1,5 @@
 import Sidebar from "@/components/layout/Sidebar";
+import CommandPalette from "@/components/layout/CommandPalette";
 import SessionHydrator from "@/components/layout/SessionHydrator";
 import CreateOrgGate from "@/components/onboarding/CreateOrgGate";
 import { createClient } from "@/lib/supabase/server";
@@ -57,7 +58,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="flex min-h-screen">
       <SessionHydrator profile={profile} org={org} orgs={orgs} role={role} />
       <Sidebar />
-      <main className="flex-1 ml-60 min-h-screen overflow-x-hidden">
+      <CommandPalette />
+      <main className="flex-1 min-w-0 lg:ml-60 min-h-screen overflow-x-hidden">
         {children}
       </main>
     </div>

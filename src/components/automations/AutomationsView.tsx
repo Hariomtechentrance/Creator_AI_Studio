@@ -99,14 +99,14 @@ export default function AutomationsView({ orgId, userId, initialAutomations, log
   return (
     <div>
       <Header title="Automations" />
-      <div className="p-6 space-y-6 max-w-3xl mx-auto">
+      <div className="p-4 sm:p-6 space-y-6 max-w-3xl mx-auto">
 
         <div>
           <h2 className="text-sm font-bold text-white mb-2">Templates</h2>
           <div className="grid gap-2.5">
             {TEMPLATES.map((t) => (
               <div key={t.name} className="flex items-center gap-3 rounded-xl p-3.5" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: "rgba(124,58,237,0.15)" }}>{t.icon}</div>
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: "rgba(104,92,232,0.15)" }}>{t.icon}</div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-white">{t.name}</p>
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>{t.description}</p>
@@ -134,15 +134,15 @@ export default function AutomationsView({ orgId, userId, initialAutomations, log
                   <button
                     onClick={() => handleToggle(a)}
                     className="w-9 h-5 rounded-full relative transition-colors shrink-0"
-                    style={{ background: a.is_active ? "#7c3aed" : "var(--border)" }}
+                    style={{ background: a.is_active ? "#685ce8" : "var(--border)" }}
                   >
-                    <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style={{ left: a.is_active ? 18 : 2 }} />
+                    <span className="absolute top-0.5 w-4 h-4 rounded-full bg-[#fff] transition-all" style={{ left: a.is_active ? 18 : 2 }} />
                   </button>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-white">{a.name}</p>
                     <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>Ran {a.run_count} time{a.run_count === 1 ? "" : "s"}{a.last_run_at ? ` · last ${new Date(a.last_run_at).toLocaleDateString()}` : ""}</p>
                   </div>
-                  <button onClick={() => handleDelete(a.id)} className="p-1.5 rounded-lg hover:bg-white/10 shrink-0"><Trash2 size={13} style={{ color: "#f87171" }} /></button>
+                  <button onClick={() => handleDelete(a.id)} className="p-1.5 rounded-lg hover:bg-white/10 shrink-0"><Trash2 size={13} style={{ color: "#d9363e" }} /></button>
                 </div>
               ))}
             </div>
@@ -155,7 +155,7 @@ export default function AutomationsView({ orgId, userId, initialAutomations, log
             <div className="space-y-1.5">
               {logs.map((l) => (
                 <div key={l.id} className="flex items-center justify-between text-xs rounded-lg px-3 py-2" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-                  <span style={{ color: l.status === "failed" ? "#f87171" : "var(--text-secondary)" }}>
+                  <span style={{ color: l.status === "failed" ? "#d9363e" : "var(--text-secondary)" }}>
                     {l.status === "failed" ? `Failed: ${l.error}` : `${l.actions_executed.length} action(s) executed`}
                   </span>
                   <span style={{ color: "var(--text-muted)" }}>{new Date(l.executed_at).toLocaleString()}</span>

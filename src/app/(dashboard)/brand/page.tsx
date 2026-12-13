@@ -31,8 +31,8 @@ async function getWizardData() {
   };
 }
 
-export default async function BrandPage() {
-  const { orgId, orgInitial, brandInitial } = await getWizardData();
+export default async function BrandPage({ searchParams }: { searchParams: Promise<{ fill?: string }> }) {
+  const [{ orgId, orgInitial, brandInitial }, params] = await Promise.all([getWizardData(), searchParams]);
 
-  return <BrandWizard orgId={orgId} orgInitial={orgInitial} brandInitial={brandInitial} />;
+  return <BrandWizard orgId={orgId} orgInitial={orgInitial} brandInitial={brandInitial} autoFillFromWebsite={params.fill === "website"} />;
 }

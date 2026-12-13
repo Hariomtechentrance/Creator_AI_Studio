@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { exchangeGoogleCode, getYoutubeChannel } from "@/lib/social/google";
+import { exchangeGoogleCode, getYoutubeChannel, getGoogleUserEmail } from "@/lib/social/google";
 import { parseOAuthState, OAUTH_NONCE_COOKIE } from "@/lib/social/oauthState";
 
 export async function GET(request: NextRequest) {
@@ -9,13 +9,52 @@ export async function GET(request: NextRequest) {
   const stateParam = request.nextUrl.searchParams.get("state");
   const errorParam = request.nextUrl.searchParams.get("error");
 
-  if (errorParam) return NextResponse.redirect(new URL(`/social-accounts?error=${encodeURIComponent(errorParam)}`, request.url));
-  if (!code || !stateParam) return NextResponse.redirect(new URL("/social-accounts?error=missing_code", request.url));
+  const backTo = stateParam && parseOAuthState(stateParam)?.purpose === "analytics" ? "/website" : "/social-accounts";
+  if (errorParam) return NextResponse.redirect(new URL(`${backTo}?error=${encodeURIComponent(errorParam)}`, request.url));
+  if (!code || !stateParam) return NextResponse.redirect(new URL(`${backTo}?error=missing_code`, request.url));
 
   const state = parseOAuthState(stateParam);
   const cookieNonce = request.cookies.get(OAUTH_NONCE_COOKIE)?.value;
   if (!state || !cookieNonce || state.nonce !== cookieNonce) {
-    return NextResponse.redirect(new URL("/social-accounts?error=invalid_state", request.url));
+    return NextResponse.redirect(new URL(`${backTo}?error=invalid_state`, request.url));
+  }
+
+  // Website & Tracking → Connect Google shares this callback URL (so no new
+  // redirect URI has to be registered in Google Cloud); its state says so.
+  if (state.purpose === "analytics") {
+    try {
+      const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/social/callback/google`;
+      const tokens = await exchangeGoogleCode(code, redirectUri);
+      const email = await getGoogleUserEmail(tokens.access_token);
+      const admin = createAdminClient();
+      await admin.from("social_accounts").upsert(
+        {
+          org_id: state.orgId,
+          platform: "google_analytics",
+          account_id: "google_analytics",
+          account_name: "Google Analytics, Search Console & Tag Manager",
+          account_username: email,
+          account_avatar: null,
+          account_type: "analytics",
+          access_token: tokens.access_token,
+          refresh_token: tokens.refresh_token ?? null,
+          token_expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
+          scopes: (tokens.scope ?? "").split(" ").filter(Boolean),
+          is_active: true,
+          last_synced_at: new Date().toISOString(),
+          follower_count: 0,
+          following_count: 0,
+          post_count: 0,
+        },
+        { onConflict: "org_id,platform,account_id" },
+      );
+      const response = NextResponse.redirect(new URL("/website?connected=google", request.url));
+      response.cookies.delete(OAUTH_NONCE_COOKIE);
+      return response;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "connection_failed";
+      return NextResponse.redirect(new URL(`/website?error=${encodeURIComponent(message)}`, request.url));
+    }
   }
 
   try {

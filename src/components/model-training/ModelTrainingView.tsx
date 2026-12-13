@@ -2,7 +2,7 @@
 
 import Header from "@/components/layout/Header";
 import { useState } from "react";
-import { Brain, Upload, Plus, X, CheckCircle, AlertCircle, Info, RefreshCw } from "lucide-react";
+import { SlidersHorizontal, Upload, Plus, X, CheckCircle, AlertCircle, Info, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadTrainingImages } from "@/lib/supabase/storage";
 import type { TrainedModel } from "@/types/database";
@@ -106,12 +106,12 @@ export default function ModelTrainingView({ initialModels, userId }: { initialMo
   return (
     <div>
       <Header title="Custom Model Training" />
-      <div className="p-6 max-w-5xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
 
-        <div className="rounded-2xl p-5" style={{ background: "linear-gradient(135deg,rgba(124,58,237,0.15),rgba(99,102,241,0.08))", border: "1px solid rgba(124,58,237,0.3)" }}>
+        <div className="rounded-2xl p-5" style={{ background: "linear-gradient(135deg,rgba(104,92,232,0.15),rgba(122,111,245,0.08))", border: "1px solid rgba(104,92,232,0.3)" }}>
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: "rgba(124,58,237,0.2)", border: "1px solid rgba(124,58,237,0.4)" }}>
-              <Brain size={22} style={{ color: "#a78bfa" }} />
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: "rgba(104,92,232,0.2)", border: "1px solid rgba(104,92,232,0.4)" }}>
+              <SlidersHorizontal size={22} style={{ color: "#4c40c8" }} />
             </div>
             <div className="flex-1">
               <h2 className="font-bold text-white text-lg mb-1">Train Your Own AI Model</h2>
@@ -137,8 +137,8 @@ export default function ModelTrainingView({ initialModels, userId }: { initialMo
           <div className="space-y-3">
             {models.map((m) => (
               <div key={m.id} className="card flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: "rgba(124,58,237,0.1)", border: "1px solid rgba(124,58,237,0.2)" }}>
-                  <Brain size={20} style={{ color: "#a78bfa" }} />
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: "rgba(104,92,232,0.1)", border: "1px solid rgba(104,92,232,0.2)" }}>
+                  <SlidersHorizontal size={20} style={{ color: "#4c40c8" }} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -166,7 +166,7 @@ export default function ModelTrainingView({ initialModels, userId }: { initialMo
             ))}
             {models.length === 0 && (
               <div className="text-center py-16" style={{ color: "var(--text-muted)" }}>
-                <Brain size={48} className="opacity-20 mx-auto mb-3" />
+                <SlidersHorizontal size={48} className="opacity-20 mx-auto mb-3" />
                 <p>No models trained yet. Click &ldquo;Train New Model&rdquo; to start.</p>
               </div>
             )}
@@ -175,14 +175,14 @@ export default function ModelTrainingView({ initialModels, userId }: { initialMo
           <div className="grid md:grid-cols-2 gap-6">
             <div className="space-y-5">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Training Type</label>
+                <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Training Type</label>
                 <div className="grid grid-cols-2 gap-2">
                   {TRAINING_TYPES.map((t) => (
                     <button key={t.id} onClick={() => setTrainingType(t.id)}
                       className="p-3 rounded-xl border text-left transition-all"
                       style={{
-                        background: trainingType === t.id ? "rgba(124,58,237,0.12)" : "var(--bg-card)",
-                        borderColor: trainingType === t.id ? "rgba(124,58,237,0.5)" : "var(--border)",
+                        background: trainingType === t.id ? "rgba(104,92,232,0.12)" : "var(--bg-card)",
+                        borderColor: trainingType === t.id ? "rgba(104,92,232,0.5)" : "var(--border)",
                       }}
                     >
                       <p className="text-sm font-bold text-white">{t.label}</p>
@@ -193,18 +193,18 @@ export default function ModelTrainingView({ initialModels, userId }: { initialMo
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Model Name</label>
+                <label className="block text-xs font-semibold tracking-[0.01em] mb-1.5" style={{ color: "var(--text-secondary)" }}>Model Name</label>
                 <input value={modelName} onChange={(e) => setModelName(e.target.value)} placeholder="My Custom Model" className="input" />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Trigger Word</label>
+                <label className="block text-xs font-semibold tracking-[0.01em] mb-1.5" style={{ color: "var(--text-secondary)" }}>Trigger Word</label>
                 <input value={triggerWord} onChange={(e) => setTriggerWord(e.target.value.toUpperCase())} placeholder="MYMODEL" className="input font-mono" />
                 <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Use this word in prompts to activate your model</p>
               </div>
 
               {error && (
-                <p className="text-xs rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>{error}</p>
+                <p className="text-xs rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>{error}</p>
               )}
 
               <button
@@ -221,7 +221,7 @@ export default function ModelTrainingView({ initialModels, userId }: { initialMo
             </div>
 
             <div className="space-y-3">
-              <label className="block text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
+              <label className="block text-xs font-semibold tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>
                 Training Images ({files.length}/20)
               </label>
               <label
@@ -244,7 +244,7 @@ export default function ModelTrainingView({ initialModels, userId }: { initialMo
                     <img src={src} alt="" className="w-full h-full object-cover" />
                     <button onClick={() => removeFile(i)}
                       className="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-white text-xs"
-                      style={{ background: "rgba(0,0,0,0.7)" }}>
+                      style={{ background: "rgba(255,255,255,0.92)", boxShadow: "0 1px 3px rgba(0,0,0,0.15)" }}>
                       <X size={10} />
                     </button>
                   </div>

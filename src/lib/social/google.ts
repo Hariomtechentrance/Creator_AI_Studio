@@ -7,12 +7,23 @@ export function isGoogleConfigured(): boolean {
   return !!id && !id.startsWith("your_") && !!secret && !secret.startsWith("your_");
 }
 
-export function getGoogleAuthUrl(redirectUri: string, state: string): string {
-  const scopes = [
-    "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube.readonly",
-    "https://www.googleapis.com/auth/adwords",
-  ];
+/** YouTube publishing + Google Ads (Social Accounts → Connect Google). */
+export const GOOGLE_ADS_SCOPES = [
+  "https://www.googleapis.com/auth/youtube.upload",
+  "https://www.googleapis.com/auth/youtube.readonly",
+  "https://www.googleapis.com/auth/adwords",
+];
+
+/** Website analytics (Website & Tracking → Connect Google): read-only GA4, Search Console and Tag Manager. */
+export const GOOGLE_ANALYTICS_SCOPES = [
+  "openid",
+  "email",
+  "https://www.googleapis.com/auth/analytics.readonly",
+  "https://www.googleapis.com/auth/webmasters.readonly",
+  "https://www.googleapis.com/auth/tagmanager.readonly",
+];
+
+export function getGoogleAuthUrl(redirectUri: string, state: string, scopes: string[] = GOOGLE_ADS_SCOPES): string {
   const params = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID as string,
     redirect_uri: redirectUri,
@@ -25,10 +36,23 @@ export function getGoogleAuthUrl(redirectUri: string, state: string): string {
   return `${AUTH_URL}?${params.toString()}`;
 }
 
+/** Email of the Google account that granted access (needs the openid + email scopes). */
+export async function getGoogleUserEmail(accessToken: string): Promise<string | null> {
+  try {
+    const res = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data.email === "string" ? data.email : null;
+  } catch {
+    return null;
+  }
+}
+
 interface GoogleTokenResponse {
   access_token: string;
   refresh_token?: string;
   expires_in: number;
+  scope?: string;
 }
 
 export async function exchangeGoogleCode(code: string, redirectUri: string): Promise<GoogleTokenResponse> {

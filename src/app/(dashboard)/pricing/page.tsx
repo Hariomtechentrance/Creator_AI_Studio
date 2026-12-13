@@ -33,7 +33,7 @@ const PLANS = [
     credits: 8500,
     description: "For creators who generate regularly",
     badge: null,
-    color: "#06b6d4",
+    color: "#3d6be3",
     features: [
       "8,500 credits / month",
       "Priority generation queue",
@@ -54,7 +54,7 @@ const PLANS = [
     credits: 25000,
     description: "For professional creators & studios",
     badge: "Most Popular",
-    color: "#7c3aed",
+    color: "#5b4fe0",
     features: [
       "25,000 credits / month",
       "Fastest generation queue",
@@ -76,7 +76,7 @@ const PLANS = [
     credits: 60000,
     description: "For power users and agencies",
     badge: "Best Value",
-    color: "#f59e0b",
+    color: "#a8640c",
     features: [
       "60,000 credits / month",
       "Dedicated generation queue",
@@ -109,7 +109,7 @@ const CAMPAIGN_PLANS = [
     priceInr: "₹10,000",
     priceUsd: "$120",
     period: "month",
-    color: "#8b5cf6",
+    color: "#7a6ff5",
     badge: "Recommended for SMBs",
     description: "Complete hands-off social content & Meta ad campaign powered by Claude",
     features: [
@@ -117,7 +117,7 @@ const CAMPAIGN_PLANS = [
       "8 High-retention Video Reel Scripts & Hook Directions",
       "10-Day Meta Ads Awareness / Lead Campaign Setup (₹500/day)",
       "20,000 AI Platform Tokens included",
-      "Direct Claude 3.5 Sonnet access inside CreatorAI Studio",
+      "Direct Claude access inside CreatorAI Studio",
       "No direct Anthropic subscription or API keys needed",
       "One-click Publish to Facebook & Instagram",
     ],
@@ -147,7 +147,7 @@ const CAMPAIGN_PLANS = [
     priceInr: "₹25,000",
     priceUsd: "$300",
     period: "month",
-    color: "#ec4899",
+    color: "#3563d9",
     badge: "Mobile Apps",
     description: "Optimized for iOS & Android app downloads and installs",
     features: [
@@ -230,7 +230,7 @@ export default function PricingPage() {
   return (
     <div>
       <Header title="Plans & Credits" />
-      <div className="p-6 max-w-6xl mx-auto space-y-12">
+      <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-12">
 
         {/* Header */}
         <div className="text-center space-y-3">
@@ -241,7 +241,7 @@ export default function PricingPage() {
         </div>
 
         {error && (
-          <p className="text-sm text-center rounded-lg px-3 py-2 max-w-md mx-auto" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+          <p className="text-sm text-center rounded-lg px-3 py-2 max-w-md mx-auto" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
             {error}
           </p>
         )}
@@ -252,19 +252,19 @@ export default function PricingPage() {
             <div
               key={plan.id}
               className="card relative flex flex-col"
-              style={plan.badge ? { borderColor: plan.color, boxShadow: `0 0 30px ${plan.color}25` } : {}}
+              style={plan.badge ? { borderColor: "var(--ink)", boxShadow: "var(--shadow-lg)" } : {}}
             >
               {plan.badge && (
                 <div
-                  className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-xs font-bold text-white"
-                  style={{ background: `linear-gradient(135deg,${plan.color},${plan.color}cc)` }}
+                  className="absolute -top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full text-[11px] font-semibold text-[#fff] whitespace-nowrap"
+                  style={{ background: "var(--ink)" }}
                 >
                   {plan.id === "maestro" ? <><Crown size={11} className="inline mr-1" />{plan.badge}</> : plan.badge}
                 </div>
               )}
 
               <div className="mb-4">
-                <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: plan.color }}>{plan.name}</p>
+                <p className="text-xs font-bold tracking-[0.01em] mb-1" style={{ color: plan.color }}>{plan.name}</p>
                 <div className="flex items-end gap-1 mb-1">
                   <span className="text-4xl font-black text-white">${plan.price}</span>
                   {plan.price > 0 && <span className="text-sm pb-1" style={{ color: "var(--text-muted)" }}>/{plan.period}</span>}
@@ -291,8 +291,7 @@ export default function PricingPage() {
               <button
                 disabled={plan.disabled || loadingPlan === plan.id}
                 onClick={() => handleUpgrade(plan.id, plan.priceId)}
-                className={plan.disabled ? "btn-secondary w-full justify-center py-3 opacity-60 cursor-not-allowed" : "btn-primary w-full justify-center py-3"}
-                style={!plan.disabled ? { background: `linear-gradient(135deg,${plan.color},${plan.color}cc)` } : {}}
+                className={plan.disabled ? "btn-secondary w-full justify-center py-3 opacity-60 cursor-not-allowed" : plan.badge ? "btn-primary w-full justify-center py-3" : "btn-secondary w-full justify-center py-3"}
               >
                 {loadingPlan === plan.id ? <span className="spinner" /> : plan.cta}
               </button>
@@ -303,8 +302,8 @@ export default function PricingPage() {
         {/* Full Growth & Campaign Accelerator Packages (Claude Powered) */}
         <div className="space-y-6 pt-4">
           <div className="text-center space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-violet-400 bg-violet-950/40 px-3 py-1 rounded-full border border-violet-800/40">
-              🚀 Claude Copilot Campaign Packages
+            <span className="text-xs font-bold tracking-[0.01em] text-violet-400 bg-violet-950/40 px-3 py-1 rounded-full border border-violet-800/40">
+              Claude Copilot Campaign Packages
             </span>
             <h2 className="text-3xl font-black text-white">Full-Service Growth Packages</h2>
             <p className="text-sm max-w-2xl mx-auto" style={{ color: "var(--text-secondary)" }}>
@@ -321,7 +320,7 @@ export default function PricingPage() {
               >
                 {pkg.badge && (
                   <div
-                    className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-xs font-bold text-white shadow-md"
+                    className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-xs font-bold text-[#fff] shadow-md"
                     style={{ background: pkg.color }}
                   >
                     {pkg.badge}
@@ -329,7 +328,7 @@ export default function PricingPage() {
                 )}
                 <div>
                   <div className="mb-4">
-                    <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: pkg.color }}>{pkg.name}</p>
+                    <p className="text-xs font-bold tracking-[0.01em] mb-1" style={{ color: pkg.color }}>{pkg.name}</p>
                     <div className="flex items-baseline gap-2 mb-1">
                       <span className="text-3xl font-black text-white">{pkg.priceInr}</span>
                       <span className="text-sm text-gray-400">({pkg.priceUsd}) / month</span>
@@ -350,7 +349,6 @@ export default function PricingPage() {
                 <a
                   href="/claude-studio"
                   className="btn-primary w-full justify-center py-2.5 text-xs font-bold"
-                  style={{ background: `linear-gradient(135deg, ${pkg.color}, ${pkg.color}cc)` }}
                 >
                   Launch in Claude Studio
                 </a>
@@ -385,8 +383,8 @@ export default function PricingPage() {
         {/* Credit costs table */}
         <div>
           <h2 className="text-2xl font-black text-white mb-6">Credit Cost Per Action</h2>
-          <div className="card overflow-hidden p-0">
-            <table className="w-full text-sm">
+          <div className="card overflow-x-auto p-0">
+            <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--bg-hover)" }}>
                   <th className="text-left px-5 py-3 font-semibold" style={{ color: "var(--text-secondary)" }}>Action</th>

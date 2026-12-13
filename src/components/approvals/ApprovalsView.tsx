@@ -37,8 +37,8 @@ export default function ApprovalsView({ initialPosts }: { initialPosts: ContentP
   return (
     <div>
       <Header title="Approvals" />
-      <div className="p-6 max-w-4xl mx-auto space-y-5">
-        <div className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.2)" }}>
+      <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-5">
+        <div className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "rgba(104,92,232,0.08)", border: "1px solid rgba(104,92,232,0.2)" }}>
           <CheckCircle2 size={15} className="text-violet-400 shrink-0" />
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
             Approving a post publishes it immediately to every platform selected when it was created.
@@ -86,7 +86,7 @@ export default function ApprovalsView({ initialPosts }: { initialPosts: ContentP
                     {results[post.id] && (
                       <div className="mt-2 space-y-1">
                         {Object.entries(results[post.id]).map(([platform, r]) => (
-                          <p key={platform} className="text-[11px]" style={{ color: r.success ? "#34d399" : "#f87171" }}>
+                          <p key={platform} className="text-[11px]" style={{ color: r.success ? "#0e9f6e" : "#d9363e" }}>
                             {platform}: {r.success ? "Published" : r.error}
                           </p>
                         ))}

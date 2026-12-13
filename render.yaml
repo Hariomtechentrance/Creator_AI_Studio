@@ -70,3 +70,24 @@ services:
     schedule: "*/5 * * * *"
     buildCommand: ""
     startCommand: curl -fsS -X GET "$NEXT_PUBLIC_APP_URL/api/social/publish-scheduled" -H "x-cron-secret: $CRON_SECRET"
+
+  # Daily ad review at 09:00 IST (03:30 UTC): pulls yesterday's Meta / Google
+  # Ads results, compares week over week, writes recommendations for approval
+  # and notifies the team (src/app/api/cron/daily-performance). Same
+  # NEXT_PUBLIC_APP_URL / CRON_SECRET env as the worker above.
+  - type: cron
+    name: daily-performance-review
+    runtime: shell
+    schedule: "30 3 * * *"
+    buildCommand: ""
+    startCommand: curl -fsS --max-time 310 -X GET "$NEXT_PUBLIC_APP_URL/api/cron/daily-performance" -H "x-cron-secret: $CRON_SECRET"
+
+  # Google Business Profile automation, hourly: sync new reviews, draft AI
+  # replies, auto-reply where the owner enabled it, notify, and publish
+  # scheduled posts (src/app/api/cron/gbp).
+  - type: cron
+    name: gbp-automation
+    runtime: shell
+    schedule: "15 * * * *"
+    buildCommand: ""
+    startCommand: curl -fsS --max-time 310 -X GET "$NEXT_PUBLIC_APP_URL/api/cron/gbp" -H "x-cron-secret: $CRON_SECRET"

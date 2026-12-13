@@ -565,3 +565,68 @@ export async function updateMetaAdSetBudget(accessToken: string, adSetId: string
   const data = await res.json();
   if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't update the budget on Meta");
 }
+
+/** Pauses or resumes one ad (not the whole campaign) — used by approved AI recommendations. */
+export async function updateMetaAdStatus(accessToken: string, adId: string, status: "ACTIVE" | "PAUSED"): Promise<void> {
+  const body = new URLSearchParams({ status, access_token: accessToken });
+  const res = await fetch(`${GRAPH_URL}/${adId}`, { method: "POST", body });
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't update the ad on Meta");
+}
+
+export interface MetaAdDailyRow {
+  adId: string;
+  adName: string;
+  adSetId: string;
+  date: string;
+  impressions: number;
+  clicks: number;
+  spend: number;
+  reach: number;
+  frequency: number;
+  landingPageViews: number;
+  metaLeads: number;
+}
+
+/**
+ * Per-ad, per-day results for one campaign (`since`/`until` are YYYY-MM-DD,
+ * in the ad account's time zone). This is what the daily review compares
+ * week over week — getMetaCampaignInsights only has lifetime totals.
+ */
+export async function getMetaAdDailyInsights(accessToken: string, campaignId: string, since: string, until: string): Promise<MetaAdDailyRow[]> {
+  const rows: MetaAdDailyRow[] = [];
+  let url: string | null =
+    `${GRAPH_URL}/${campaignId}/insights?` +
+    new URLSearchParams({
+      level: "ad",
+      time_increment: "1",
+      time_range: JSON.stringify({ since, until }),
+      fields: "ad_id,ad_name,adset_id,impressions,clicks,spend,reach,frequency,actions",
+      limit: "500",
+      access_token: accessToken,
+    }).toString();
+
+  while (url) {
+    const res: Response = await fetch(url);
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't fetch daily ad insights");
+    for (const row of (data.data ?? []) as Array<Record<string, unknown>>) {
+      const actions = row.actions as Array<{ action_type?: string; value?: string }> | undefined;
+      rows.push({
+        adId: String(row.ad_id ?? ""),
+        adName: String(row.ad_name ?? ""),
+        adSetId: String(row.adset_id ?? ""),
+        date: String(row.date_start ?? ""),
+        impressions: Number(row.impressions ?? 0),
+        clicks: Number(row.clicks ?? 0),
+        spend: Number(row.spend ?? 0),
+        reach: Number(row.reach ?? 0),
+        frequency: Number(row.frequency ?? 0),
+        landingPageViews: actionValue(actions, ["landing_page_view", "omni_landing_page_view"]),
+        metaLeads: actionValue(actions, ["lead", "offsite_conversion.fb_pixel_lead", "onsite_conversion.lead_grouped"]),
+      });
+    }
+    url = data.paging?.next ?? null;
+  }
+  return rows;
+}

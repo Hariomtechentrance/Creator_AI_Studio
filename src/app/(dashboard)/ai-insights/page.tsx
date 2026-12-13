@@ -27,7 +27,7 @@ async function getPageData() {
   const [brandProfile, leads, initialReport] = await Promise.all([
     getBrandProfile(supabase, org.id),
     getLeads(supabase, org.id),
-    getLatestReport(supabase, org.id),
+    getLatestReport(supabase, org.id, ["on_demand", "weekly", "monthly"]),
   ]);
 
   return {

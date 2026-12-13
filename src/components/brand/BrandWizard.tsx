@@ -1,25 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Header from "@/components/layout/Header";
 import {
-  Brain, Globe, Target, Users, MessageSquare, Swords,
-  ChevronRight, CheckCircle2, Sparkles, Building2, ArrowRight, Plus, X,
+  Check, Globe, Target, Users, MessageSquare, Swords, ChevronRight, CheckCircle2, PenLine, Building2, ArrowRight, Plus, X,
+  IndianRupee, Megaphone, Heart, type LucideIcon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { saveBrandProfile } from "@/lib/supabase/brand";
-import type { BrandProfile, ToneOfVoice, PrimaryGoal, BudgetRange } from "@/types/database";
+import type { BrandProfile, BrandOffering, ToneOfVoice, PrimaryGoal, BudgetRange, OrgWebsite } from "@/types/database";
+import type { WebsiteUnderstanding } from "@/lib/ai/websiteAnalysis";
 
 const TONE_OPTIONS: ToneOfVoice[] = ["professional", "casual", "fun", "luxury", "bold", "friendly", "authoritative"];
 const PLATFORM_OPTIONS = ["Instagram", "Facebook", "LinkedIn", "Twitter/X", "YouTube", "TikTok", "WhatsApp"];
-const GOAL_OPTIONS: { value: PrimaryGoal; label: string; icon: string }[] = [
-  { value: "leads", label: "Generate Leads", icon: "🎯" },
-  { value: "sales", label: "Drive Sales", icon: "💰" },
-  { value: "awareness", label: "Brand Awareness", icon: "📢" },
-  { value: "followers", label: "Grow Followers", icon: "👥" },
-  { value: "traffic", label: "Website Traffic", icon: "🌐" },
-  { value: "retention", label: "Customer Retention", icon: "❤️" },
+const GOAL_OPTIONS: { value: PrimaryGoal; label: string; icon: LucideIcon }[] = [
+  { value: "leads", label: "Generate Leads", icon: Target },
+  { value: "sales", label: "Drive Sales", icon: IndianRupee },
+  { value: "awareness", label: "Brand Awareness", icon: Megaphone },
+  { value: "followers", label: "Grow Followers", icon: Users },
+  { value: "traffic", label: "Website Traffic", icon: Globe },
+  { value: "retention", label: "Customer Retention", icon: Heart },
 ];
 const BUDGET_OPTIONS: { value: BudgetRange; label: string }[] = [
   { value: "<10k", label: "Under ₹10,000" },
@@ -42,9 +43,19 @@ interface BrandWizardProps {
   orgId: string | null;
   orgInitial: { name: string; industry: string; website: string; description: string } | null;
   brandInitial: BrandProfile | null;
+  /** Set when arriving from Website & Tracking's "Apply to Brand Intelligence". */
+  autoFillFromWebsite?: boolean;
 }
 
-export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWizardProps) {
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url.includes("://") ? url : `https://${url}`).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export default function BrandWizard({ orgId, orgInitial, brandInitial, autoFillFromWebsite = false }: BrandWizardProps) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -66,6 +77,88 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
     budget: brandInitial?.monthly_budget_range ?? ("" as BudgetRange | ""),
   });
   const [newCompetitor, setNewCompetitor] = useState<Competitor>({ name: "", website: "", strengths: "", weaknesses: "" });
+  // Fields the wizard has no inputs for, filled from the website and saved with the profile.
+  const [websiteExtras, setWebsiteExtras] = useState<{ offerings: BrandOffering[]; painPoints: string[]; keywords: string[]; businessType: string | null } | null>(null);
+  const [filling, setFilling] = useState(false);
+  const [fillMessage, setFillMessage] = useState("");
+
+  const fillFromWebsite = async () => {
+    if (!orgId) {
+      setError("Sign in and create a business first");
+      return;
+    }
+    setFilling(true);
+    setError("");
+    setFillMessage("");
+    try {
+      // Use the already-connected site that matches the Website field, or connect it now.
+      const listRes = await fetch(`/api/website?orgId=${orgId}`);
+      const list = (await listRes.json()) as { websites?: OrgWebsite[]; error?: string };
+      if (!listRes.ok) throw new Error(list.error ?? "Couldn't load your websites");
+      const wanted = hostOf(form.website);
+      let site = (list.websites ?? []).find((w) => !wanted || w.domain === wanted) ?? null;
+      if (!site) {
+        if (!form.website.trim()) throw new Error("Enter your website address first");
+        const scanRes = await fetch("/api/website", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orgId, url: form.website }) });
+        const scanned = await scanRes.json();
+        if (!scanRes.ok) throw new Error(scanned.error ?? "Couldn't read your website");
+        site = scanned.website as OrgWebsite;
+      }
+
+      const res = await fetch("/api/website/understand", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orgId, websiteId: site.id }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't analyse your website");
+      const u = data.understanding as WebsiteUnderstanding;
+
+      // Only fill what's empty, so nothing the owner already wrote is overwritten.
+      setForm((f) => {
+        const next = { ...f };
+        const fill = <K extends keyof typeof f>(key: K, value: (typeof f)[K] | undefined | null | "") => {
+          const current = f[key];
+          if (value && (!current || (Array.isArray(current) && current.length === 0))) {
+            next[key] = value as (typeof f)[K];
+          }
+        };
+        fill("businessName", u.businessName);
+        fill("industry", u.industry);
+        fill("website", site ? site.url : "");
+        fill("description", u.description);
+        fill("ageRange", u.targetAudience.age_range);
+        fill("location", u.targetAudience.location || u.serviceAreas.join(", "));
+        fill("interests", u.targetAudience.interests?.join(", "));
+        fill("usp", u.uniqueSellingPoints.join("\n"));
+        if (!brandInitial) {
+          next.tone = u.tone;
+          if (u.suggestedGoal) next.primaryGoal = u.suggestedGoal;
+          if (u.targetAudience.gender && f.gender === "all") next.gender = u.targetAudience.gender;
+        }
+        return next;
+      });
+      setWebsiteExtras({
+        offerings: u.offerings,
+        painPoints: u.painPointsSolved,
+        keywords: u.adKeywords,
+        businessType: u.businessModel === "unknown" ? null : u.businessModel,
+      });
+      setFillMessage(
+        `Filled from ${site.domain}. Fields you'd already written were kept${u.missingInfo.length ? `. The site doesn't say: ${u.missingInfo.join(", ")}` : ""}. Check each step before saving.`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't read your website");
+    } finally {
+      setFilling(false);
+    }
+  };
+
+  const autoFilled = useRef(false);
+  useEffect(() => {
+    if (autoFillFromWebsite && !autoFilled.current) {
+      autoFilled.current = true;
+      fillFromWebsite();
+    }
+    // Runs once on arrival; fillFromWebsite reads the latest form itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFillFromWebsite]);
 
   const set = (key: string, val: unknown) => setForm((f) => ({ ...f, [key]: val }));
 
@@ -121,7 +214,7 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
       }
 
       const { error: brandError } = await saveBrandProfile(supabase, orgId, {
-        business_type: brandInitial?.business_type ?? null,
+        business_type: websiteExtras?.businessType ?? brandInitial?.business_type ?? null,
         target_audience: {
           age_range: form.ageRange || undefined,
           gender: form.gender || undefined,
@@ -130,17 +223,17 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
         },
         tone_of_voice: form.tone,
         brand_personality: brandInitial?.brand_personality ?? [],
-        offerings: brandInitial?.offerings ?? [],
+        offerings: brandInitial?.offerings?.length ? brandInitial.offerings : websiteExtras?.offerings ?? [],
         competitors: form.competitors,
         unique_selling_points: form.usp.split("\n").map((s) => s.trim()).filter(Boolean),
-        pain_points_solved: brandInitial?.pain_points_solved ?? [],
+        pain_points_solved: brandInitial?.pain_points_solved?.length ? brandInitial.pain_points_solved : websiteExtras?.painPoints ?? [],
         monthly_budget_range: form.budget || null,
         marketing_experience: brandInitial?.marketing_experience ?? "beginner",
         current_platforms: form.platforms,
         past_campaigns: brandInitial?.past_campaigns ?? [],
         brand_colors: brandInitial?.brand_colors ?? [],
         brand_fonts: brandInitial?.brand_fonts ?? [],
-        approved_keywords: brandInitial?.approved_keywords ?? [],
+        approved_keywords: brandInitial?.approved_keywords?.length ? brandInitial.approved_keywords : websiteExtras?.keywords ?? [],
         banned_words: brandInitial?.banned_words ?? [],
         ai_brand_summary: brandInitial?.ai_brand_summary ?? null,
         ai_strategy: brandInitial?.ai_strategy ?? {},
@@ -167,7 +260,7 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
     <div>
       <Header title="Brand Intelligence" />
 
-      <div className="p-6 max-w-3xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
 
         {/* Progress */}
         <div className="flex items-center gap-2">
@@ -180,19 +273,19 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
                 <div
                   className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all"
                   style={{
-                    background: i < completed ? "#7c3aed" : i === step ? "rgba(124,58,237,0.3)" : "rgba(255,255,255,0.08)",
-                    border: i <= step ? "2px solid #7c3aed" : "2px solid rgba(255,255,255,0.15)",
+                    background: i < completed ? "#685ce8" : i === step ? "rgba(104,92,232,0.3)" : "rgba(23,23,28,0.08)",
+                    border: i <= step ? "2px solid #685ce8" : "2px solid rgba(23,23,28,0.15)",
                     color: i <= step ? "white" : "var(--text-muted)",
                   }}
                 >
                   {i < completed ? <CheckCircle2 size={13} /> : i + 1}
                 </div>
-                <span className="hidden sm:block text-xs font-medium" style={{ color: i === step ? "#c4b5fd" : "var(--text-muted)" }}>
+                <span className="hidden sm:block text-xs font-medium" style={{ color: i === step ? "#3a2fa8" : "var(--text-muted)" }}>
                   {s}
                 </span>
               </button>
               {i < STEPS.length - 1 && (
-                <div className="flex-1 h-px" style={{ background: i < step ? "#7c3aed" : "var(--border)" }} />
+                <div className="flex-1 h-px" style={{ background: i < step ? "#685ce8" : "var(--border)" }} />
               )}
             </div>
           ))}
@@ -208,11 +301,17 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
                 <div className="w-10 h-10 rounded-xl bg-violet-500/20 flex items-center justify-center">
                   <Building2 size={18} className="text-violet-400" />
                 </div>
-                <div>
+                <div className="flex-1">
                   <h2 className="text-lg font-bold text-white">Tell us about your business</h2>
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>The AI will use this to understand your brand context</p>
                 </div>
+                <button type="button" onClick={fillFromWebsite} disabled={filling} className="btn-secondary px-3 py-2 text-xs shrink-0">
+                  {filling ? <><span className="spinner" /> Reading your site…</> : <><Globe size={13} /> Fill from my website</>}
+                </button>
               </div>
+              {fillMessage && (
+                <p className="text-xs rounded-lg px-3 py-2" style={{ background: "rgba(16,185,129,0.08)", color: "#0e9f6e" }}>{fillMessage}</p>
+              )}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>Business Name *</label>
@@ -329,9 +428,9 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
                         onClick={() => set("tone", t)}
                         className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all capitalize"
                         style={{
-                          background: form.tone === t ? "rgba(124,58,237,0.25)" : "rgba(255,255,255,0.06)",
-                          border: form.tone === t ? "1px solid #7c3aed" : "1px solid rgba(255,255,255,0.12)",
-                          color: form.tone === t ? "#c4b5fd" : "var(--text-secondary)",
+                          background: form.tone === t ? "rgba(104,92,232,0.25)" : "rgba(23,23,28,0.06)",
+                          border: form.tone === t ? "1px solid #685ce8" : "1px solid rgba(23,23,28,0.12)",
+                          color: form.tone === t ? "#3a2fa8" : "var(--text-secondary)",
                         }}
                       >
                         {t}
@@ -368,7 +467,7 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
 
               <div className="space-y-2">
                 {form.competitors.map((c, i) => (
-                  <div key={i} className="flex items-start gap-3 p-3 rounded-xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                  <div key={i} className="flex items-start gap-3 p-3 rounded-xl" style={{ background: "rgba(23,23,28,0.04)", border: "1px solid rgba(23,23,28,0.08)" }}>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold text-white">{c.name}</p>
                       {c.website && <p className="text-xs" style={{ color: "var(--text-muted)" }}>{c.website}</p>}
@@ -386,7 +485,7 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
                 ))}
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-3 p-3 rounded-xl" style={{ background: "rgba(255,255,255,0.03)", border: "1px dashed rgba(255,255,255,0.15)" }}>
+              <div className="grid sm:grid-cols-2 gap-3 p-3 rounded-xl" style={{ background: "rgba(23,23,28,0.03)", border: "1px dashed rgba(23,23,28,0.15)" }}>
                 <input
                   className="input w-full"
                   placeholder="Competitor name"
@@ -415,7 +514,7 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
                   onClick={addCompetitor}
                   disabled={!newCompetitor.name.trim()}
                   className="sm:col-span-2 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-colors"
-                  style={{ color: "#a78bfa" }}
+                  style={{ color: "#4c40c8" }}
                 >
                   <Plus size={14} /> Add competitor
                 </button>
@@ -442,11 +541,11 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
                     onClick={() => set("primaryGoal", g.value)}
                     className="flex items-center gap-3 p-4 rounded-xl text-left transition-all"
                     style={{
-                      background: form.primaryGoal === g.value ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.04)",
-                      border: form.primaryGoal === g.value ? "2px solid #7c3aed" : "2px solid rgba(255,255,255,0.08)",
+                      background: form.primaryGoal === g.value ? "rgba(104,92,232,0.2)" : "rgba(23,23,28,0.04)",
+                      border: form.primaryGoal === g.value ? "2px solid #685ce8" : "2px solid rgba(23,23,28,0.08)",
                     }}
                   >
-                    <span className="text-2xl">{g.icon}</span>
+                    <g.icon size={20} strokeWidth={1.8} className="shrink-0" />
                     <div>
                       <p className="text-sm font-bold text-white">{g.label}</p>
                     </div>
@@ -487,9 +586,9 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
                     onClick={() => toggleArr("platforms", p)}
                     className="px-4 py-2 rounded-xl text-sm font-semibold transition-all"
                     style={{
-                      background: form.platforms.includes(p) ? "rgba(124,58,237,0.25)" : "rgba(255,255,255,0.06)",
-                      border: form.platforms.includes(p) ? "2px solid #7c3aed" : "2px solid rgba(255,255,255,0.08)",
-                      color: form.platforms.includes(p) ? "#c4b5fd" : "var(--text-secondary)",
+                      background: form.platforms.includes(p) ? "rgba(104,92,232,0.25)" : "rgba(23,23,28,0.06)",
+                      border: form.platforms.includes(p) ? "2px solid #685ce8" : "2px solid rgba(23,23,28,0.08)",
+                      color: form.platforms.includes(p) ? "#3a2fa8" : "var(--text-secondary)",
                     }}
                   >
                     {form.platforms.includes(p) && "✓ "}{p}
@@ -499,9 +598,9 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
               {form.platforms.length > 0 && (
                 <div
                   className="rounded-xl p-4 flex items-start gap-3"
-                  style={{ background: "rgba(124,58,237,0.1)", border: "1px solid rgba(124,58,237,0.25)" }}
+                  style={{ background: "rgba(104,92,232,0.1)", border: "1px solid rgba(104,92,232,0.25)" }}
                 >
-                  <Sparkles size={16} className="text-violet-400 shrink-0 mt-0.5" />
+                  <PenLine size={16} className="text-violet-400 shrink-0 mt-0.5" />
                   <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
                     AI will generate optimized content variations for <strong className="text-white">{form.platforms.join(", ")}</strong> — different caption lengths, hashtag counts, and formats for each platform.
                   </p>
@@ -511,7 +610,7 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
           )}
 
           {error && (
-            <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+            <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
               {error}
             </p>
           )}
@@ -528,8 +627,8 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
             {step < STEPS.length - 1 ? (
               <button
                 onClick={() => setStep((s) => s + 1)}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90 active:scale-95"
-                style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#fff] transition-all hover:opacity-90 active:scale-95"
+                style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}
               >
                 Continue <ChevronRight size={15} />
               </button>
@@ -537,10 +636,10 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
               <button
                 onClick={handleGenerate}
                 disabled={saving}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90 active:scale-95"
-                style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)", boxShadow: "0 0 20px rgba(124,58,237,0.4)" }}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#fff] transition-all hover:opacity-90 active:scale-95"
+                style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)", boxShadow: "0 0 20px rgba(104,92,232,0.4)" }}
               >
-                {saving ? <span className="spinner" /> : <><Brain size={15} /> Save Brand Profile <ArrowRight size={15} /></>}
+                {saving ? <span className="spinner" /> : <><Check size={15} /> Save Brand Profile <ArrowRight size={15} /></>}
               </button>
             )}
           </div>
@@ -549,9 +648,9 @@ export default function BrandWizard({ orgId, orgInitial, brandInitial }: BrandWi
         {/* What AI will do */}
         <div
           className="rounded-xl p-4 flex items-start gap-3"
-          style={{ background: "rgba(124,58,237,0.07)", border: "1px solid rgba(124,58,237,0.2)" }}
+          style={{ background: "rgba(104,92,232,0.07)", border: "1px solid rgba(104,92,232,0.2)" }}
         >
-          <Sparkles size={15} className="text-violet-400 shrink-0 mt-0.5" />
+          <PenLine size={15} className="text-violet-400 shrink-0 mt-0.5" />
           <div>
             <p className="text-xs font-bold text-white mb-1">What AI does with your brand profile</p>
             <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>

@@ -21,10 +21,10 @@ function TagEditor({ label, icon, tags, onChange, placeholder }: { label: string
 
   return (
     <div className="rounded-2xl p-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-      <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}>{icon} {label}</p>
+      <p className="text-xs font-bold tracking-[0.01em] flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}>{icon} {label}</p>
       <div className="flex flex-wrap gap-1.5">
         {tags.map((t) => (
-          <span key={t} className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold" style={{ background: "rgba(124,58,237,0.15)", color: "#c4b5fd" }}>
+          <span key={t} className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold" style={{ background: "rgba(104,92,232,0.15)", color: "#3a2fa8" }}>
             {t}
             <button onClick={() => onChange(tags.filter((x) => x !== t))} className="hover:text-white"><X size={10} /></button>
           </span>
@@ -43,7 +43,7 @@ export default function BrandKitView({ org, brandProfile }: { org: Organization 
   const [fonts, setFonts] = useState<string[]>(brandProfile?.brand_fonts ?? []);
   const [keywords, setKeywords] = useState<string[]>(brandProfile?.approved_keywords ?? []);
   const [banned, setBanned] = useState<string[]>(brandProfile?.banned_words ?? []);
-  const [newColor, setNewColor] = useState("#7c3aed");
+  const [newColor, setNewColor] = useState("#685ce8");
   const [logoUrl, setLogoUrl] = useState(org?.logo_url ?? "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -55,7 +55,7 @@ export default function BrandKitView({ org, brandProfile }: { org: Organization 
     return (
       <div>
         <Header title="Brand Kit" />
-        <div className="p-6 max-w-2xl mx-auto text-center py-16">
+        <div className="p-4 sm:p-6 max-w-2xl mx-auto text-center py-16">
           <p className="text-sm font-semibold" style={{ color: "var(--text-muted)" }}>Complete Brand Intelligence onboarding first to set up your brand kit.</p>
         </div>
       </div>
@@ -98,8 +98,8 @@ export default function BrandKitView({ org, brandProfile }: { org: Organization 
   return (
     <div>
       <Header title="Brand Kit" />
-      <div className="p-6 max-w-2xl mx-auto space-y-5">
-        <div className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.2)" }}>
+      <div className="p-4 sm:p-6 max-w-2xl mx-auto space-y-5">
+        <div className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "rgba(104,92,232,0.08)", border: "1px solid rgba(104,92,232,0.2)" }}>
           <Palette size={16} className="text-violet-400 shrink-0" />
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
             Colors, fonts, and word rules here feed every AI generator in this app (Content Studio, Landing Pages, Chatbot) so your brand stays consistent.
@@ -108,7 +108,7 @@ export default function BrandKitView({ org, brandProfile }: { org: Organization 
 
         {/* Logo */}
         <div className="rounded-2xl p-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-          <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}><ImageIcon size={13} /> Logo</p>
+          <p className="text-xs font-bold tracking-[0.01em] flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}><ImageIcon size={13} /> Logo</p>
           <div className="flex items-center gap-3">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -132,18 +132,18 @@ export default function BrandKitView({ org, brandProfile }: { org: Organization 
                 </button>
                 <input className="input flex-1 text-xs" placeholder="or paste a hosted image URL" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} />
               </div>
-              {uploadError && <p className="text-[11px]" style={{ color: "#f87171" }}>{uploadError}</p>}
+              {uploadError && <p className="text-[11px]" style={{ color: "#d9363e" }}>{uploadError}</p>}
             </div>
           </div>
         </div>
 
         {/* Colors */}
         <div className="rounded-2xl p-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-          <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}><Palette size={13} /> Brand Colors</p>
+          <p className="text-xs font-bold tracking-[0.01em] flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}><Palette size={13} /> Brand Colors</p>
           <div className="flex flex-wrap gap-2">
             {colors.map((c) => (
               <div key={c} className="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-lg" style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
-                <span className="w-6 h-6 rounded-md" style={{ background: c, border: "1px solid rgba(255,255,255,0.15)" }} />
+                <span className="w-6 h-6 rounded-md" style={{ background: c, border: "1px solid rgba(23,23,28,0.15)" }} />
                 <span className="text-xs font-mono" style={{ color: "var(--text-secondary)" }}>{c}</span>
                 <button onClick={() => setColors(colors.filter((x) => x !== c))} className="hover:text-white" style={{ color: "var(--text-muted)" }}><X size={11} /></button>
               </div>

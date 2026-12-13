@@ -1,23 +1,23 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requireOrgAccess, ADMIN_ROLES } from "@/lib/supabase/orgAccess";
 import { getGbpAuthUrl, isGoogleBusinessConfigured } from "@/lib/social/googleBusinessProfile";
 import { createOAuthState, OAUTH_NONCE_COOKIE } from "@/lib/social/oauthState";
 
 export async function GET(request: NextRequest) {
   const orgId = request.nextUrl.searchParams.get("orgId");
-  if (!orgId) return NextResponse.redirect(new URL("/social-accounts?error=missing_org", request.url));
+  if (!orgId) return NextResponse.redirect(new URL("/business-profile?error=missing_org", request.url));
 
   if (!isGoogleBusinessConfigured()) {
-    return NextResponse.redirect(new URL("/social-accounts?error=google_business_not_configured", request.url));
+    return NextResponse.redirect(new URL("/business-profile?error=google_business_not_configured", request.url));
   }
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.redirect(new URL("/auth/login", request.url));
-
-  const { data: membership } = await supabase.from("org_members").select("id").eq("org_id", orgId).eq("user_id", user.id).maybeSingle();
-  if (!membership) return NextResponse.redirect(new URL("/social-accounts?error=not_a_member", request.url));
+  // Connecting hands this workspace control of the public listing, so only owners/admins can do it.
+  const access = await requireOrgAccess(orgId, ADMIN_ROLES);
+  if (!access.ok) {
+    const { error } = await access.response.json().catch(() => ({ error: "not_allowed" }));
+    return NextResponse.redirect(new URL(`/business-profile?error=${encodeURIComponent(error ?? "not_allowed")}`, request.url));
+  }
 
   const { state, nonce } = createOAuthState(orgId);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/social/callback/gbp`;

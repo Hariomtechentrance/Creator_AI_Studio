@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Header from "@/components/layout/Header";
-import { Wand2, ExternalLink, Trash2, Layout, Pencil, FlaskConical } from "lucide-react";
+import { PenLine, ExternalLink, Trash2, Layout, Pencil, FlaskConical } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { createLandingPage, togglePublish, deleteLandingPage, parseAbTest } from "@/lib/supabase/landingPages";
 import LandingPageEditor from "@/components/landing-pages/LandingPageEditor";
@@ -61,9 +61,9 @@ export default function LandingPagesView({ orgId, userId, initialPages }: { orgI
   return (
     <div>
       <Header title="Landing Pages" />
-      <div className="p-6 max-w-3xl mx-auto space-y-5">
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
         <div className="rounded-2xl p-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-          <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Generate a new page</p>
+          <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Generate a new page</p>
           <div className="flex gap-2">
             <input
               className="input flex-1"
@@ -73,10 +73,10 @@ export default function LandingPagesView({ orgId, userId, initialPages }: { orgI
               onKeyDown={(e) => { if (e.key === "Enter") handleGenerate(); }}
             />
             <button onClick={handleGenerate} disabled={generating || !topic.trim() || !orgId} className="btn-primary px-4 flex items-center gap-1.5 shrink-0">
-              {generating ? <span className="spinner" /> : <><Wand2 size={13} /> Generate</>}
+              {generating ? <span className="spinner" /> : <><PenLine size={13} /> Generate</>}
             </button>
           </div>
-          {error && <p className="text-xs" style={{ color: "#f87171" }}>{error}</p>}
+          {error && <p className="text-xs" style={{ color: "#d9363e" }}>{error}</p>}
         </div>
 
         {pages.length === 0 ? (
@@ -92,14 +92,14 @@ export default function LandingPagesView({ orgId, userId, initialPages }: { orgI
                   <p className="text-sm font-semibold text-white">{page.headline}</p>
                   <span
                     className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase shrink-0"
-                    style={{ background: page.status === "published" ? "rgba(16,185,129,0.15)" : "rgba(107,114,128,0.15)", color: page.status === "published" ? "#34d399" : "#9ca3af" }}
+                    style={{ background: page.status === "published" ? "rgba(16,185,129,0.15)" : "rgba(107,114,128,0.15)", color: page.status === "published" ? "#0e9f6e" : "#6b7280" }}
                   >
                     {page.status}
                   </span>
                 </div>
                 <p className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>{page.subheadline}</p>
                 {parseAbTest(page).enabled && (
-                  <p className="text-[11px] mb-2 flex items-center gap-1" style={{ color: "#a78bfa" }}><FlaskConical size={11} /> A/B test running</p>
+                  <p className="text-[11px] mb-2 flex items-center gap-1" style={{ color: "#4c40c8" }}><FlaskConical size={11} /> A/B test running</p>
                 )}
                 <div className="flex items-center gap-2">
                   <button onClick={() => handleTogglePublish(page)} className="btn-secondary px-3 py-1.5 text-xs">
@@ -107,11 +107,11 @@ export default function LandingPagesView({ orgId, userId, initialPages }: { orgI
                   </button>
                   <button onClick={() => setEditingId(page.id)} className="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1"><Pencil size={11} /> Edit</button>
                   {page.status === "published" && (
-                    <a href={`/lp/${page.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs font-semibold" style={{ color: "#a78bfa" }}>
+                    <a href={`/lp/${page.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs font-semibold" style={{ color: "#4c40c8" }}>
                       <ExternalLink size={11} /> View page
                     </a>
                   )}
-                  <button onClick={() => handleDelete(page.id)} className="ml-auto p-1.5 rounded-lg hover:bg-white/10"><Trash2 size={13} style={{ color: "#f87171" }} /></button>
+                  <button onClick={() => handleDelete(page.id)} className="ml-auto p-1.5 rounded-lg hover:bg-white/10"><Trash2 size={13} style={{ color: "#d9363e" }} /></button>
                 </div>
               </div>
             ))}

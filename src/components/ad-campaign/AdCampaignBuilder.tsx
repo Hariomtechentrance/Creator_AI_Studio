@@ -3,8 +3,7 @@
 import { useState, useRef } from "react";
 import Header from "@/components/layout/Header";
 import {
-  Megaphone, Eye, MousePointerClick, MessageCircle, Mail, ShoppingCart,
-  Wand2, RefreshCw, Check, X, MapPin, ImagePlus, Rocket, Sparkles, Target, Briefcase, AlertTriangle,
+  Megaphone, Eye, MousePointerClick, MessageCircle, Mail, ShoppingCart, PenLine, RefreshCw, Check, X, MapPin, ImagePlus, Rocket, Target, Briefcase, AlertTriangle,
 } from "lucide-react";
 import type { SocialAccount } from "@/types/database";
 import { resizeImageFile } from "@/lib/image";
@@ -31,7 +30,7 @@ const GOALS: { id: string; label: string; desc: string; icon: React.ReactNode }[
 interface City { key: string; name: string; region: string | null; countryCode: string | null }
 interface Interest { id: string; name: string; audienceSizeLowerBound?: number; audienceSizeUpperBound?: number; topic?: string }
 
-export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId: string | null; connectedPlatforms: SocialAccount["platform"][] }) {
+export default function AdCampaignBuilder({ orgId, connectedPlatforms, embedded = false }: { orgId: string | null; connectedPlatforms: SocialAccount["platform"][]; embedded?: boolean }) {
   const [step, setStep] = useState<Step>("goal");
   const [error, setError] = useState("");
 
@@ -229,8 +228,8 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
   if (!orgId) {
     return (
       <div>
-        <Header title="Run an Ad Campaign" />
-        <div className="p-6 max-w-2xl mx-auto"><p style={{ color: "var(--text-muted)" }}>Sign in to continue.</p></div>
+        {!embedded && <Header title="Run an Ad Campaign" />}
+        <div className="p-4 sm:p-6 max-w-2xl mx-auto"><p style={{ color: "var(--text-muted)" }}>Sign in to continue.</p></div>
       </div>
     );
   }
@@ -238,8 +237,8 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
   if (!metaConnected) {
     return (
       <div>
-        <Header title="Run an Ad Campaign" />
-        <div className="p-6 max-w-2xl mx-auto">
+        {!embedded && <Header title="Run an Ad Campaign" />}
+        <div className="p-4 sm:p-6 max-w-2xl mx-auto">
           <div className="rounded-2xl p-6 text-center space-y-3" style={cardStyle}>
             <Megaphone size={28} className="mx-auto text-violet-400" />
             <p className="text-sm font-bold text-white">Connect Meta first</p>
@@ -255,8 +254,8 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
 
   return (
     <div>
-      <Header title="Run an Ad Campaign" />
-      <div className="p-6 max-w-3xl mx-auto space-y-5">
+      {!embedded && <Header title="Run an Ad Campaign" />}
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
 
         <div className="flex items-center gap-1.5">
           {STEPS.map((s, i) => (
@@ -264,9 +263,9 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
               <div
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap"
                 style={{
-                  background: i === stepIndex ? "rgba(124,58,237,0.2)" : i < stepIndex ? "rgba(16,185,129,0.1)" : "rgba(255,255,255,0.04)",
-                  color: i === stepIndex ? "#c4b5fd" : i < stepIndex ? "#34d399" : "var(--text-muted)",
-                  border: `1px solid ${i === stepIndex ? "rgba(124,58,237,0.4)" : "transparent"}`,
+                  background: i === stepIndex ? "rgba(104,92,232,0.2)" : i < stepIndex ? "rgba(16,185,129,0.1)" : "rgba(23,23,28,0.04)",
+                  color: i === stepIndex ? "#3a2fa8" : i < stepIndex ? "#0e9f6e" : "var(--text-muted)",
+                  border: `1px solid ${i === stepIndex ? "rgba(104,92,232,0.4)" : "transparent"}`,
                 }}
               >
                 {i < stepIndex ? <Check size={12} /> : <span>{i + 1}</span>} {s.label}
@@ -277,12 +276,12 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
         </div>
 
         {error && (
-          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>{error}</p>
+          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>{error}</p>
         )}
 
         {step === "goal" && (
           <div className="rounded-2xl p-5 space-y-3" style={cardStyle}>
-            <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>What do you want this ad to do?</p>
+            <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>What do you want this ad to do?</p>
             <div className="space-y-2">
               {GOALS.map((g) => (
                 <button
@@ -290,25 +289,25 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
                   onClick={() => setGoal(g.id)}
                   className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all"
                   style={{
-                    background: goal === g.id ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.04)",
-                    border: `1px solid ${goal === g.id ? "rgba(124,58,237,0.5)" : "rgba(255,255,255,0.08)"}`,
+                    background: goal === g.id ? "rgba(104,92,232,0.2)" : "rgba(23,23,28,0.04)",
+                    border: `1px solid ${goal === g.id ? "rgba(104,92,232,0.5)" : "rgba(23,23,28,0.08)"}`,
                   }}
                 >
-                  <div className="shrink-0" style={{ color: goal === g.id ? "#c4b5fd" : "var(--text-muted)" }}>{g.icon}</div>
+                  <div className="shrink-0" style={{ color: goal === g.id ? "#3a2fa8" : "var(--text-muted)" }}>{g.icon}</div>
                   <div>
-                    <p className="text-sm font-bold" style={{ color: goal === g.id ? "#c4b5fd" : "white" }}>{g.label}</p>
+                    <p className="text-sm font-bold" style={{ color: goal === g.id ? "#3a2fa8" : "white" }}>{g.label}</p>
                     <p className="text-xs" style={{ color: "var(--text-muted)" }}>{g.desc}</p>
                   </div>
                 </button>
               ))}
             </div>
             {(goal === "awareness" || goal === "traffic" || goal === "engagement") && (
-              <p className="text-[11px] rounded-lg px-3 py-2 flex items-start gap-1.5" style={{ background: "rgba(245,158,11,0.1)", color: "#fbbf24", border: "1px solid rgba(245,158,11,0.2)" }}>
+              <p className="text-[11px] rounded-lg px-3 py-2 flex items-start gap-1.5" style={{ background: "rgba(245,158,11,0.1)", color: "#a8640c", border: "1px solid rgba(245,158,11,0.2)" }}>
                 <AlertTriangle size={12} className="shrink-0 mt-0.5" />
                 This goal tells Meta to find the cheapest {goal === "awareness" ? "views" : goal === "traffic" ? "clicks" : "likes and comments"}, not buyers, so enquiries from it are usually low quality. Pick &quot;Collect Enquiries&quot; if you want leads.
               </p>
             )}
-            <button onClick={() => setStep("describe")} disabled={!goal} className="w-full py-3 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>
+            <button onClick={() => setStep("describe")} disabled={!goal} className="w-full py-3 rounded-xl text-sm font-bold text-[#fff] disabled:opacity-50" style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}>
               Next
             </button>
           </div>
@@ -316,16 +315,16 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
 
         {step === "describe" && (
           <div className="rounded-2xl p-5 space-y-3" style={cardStyle}>
-            <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>What are you advertising?</p>
+            <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>What are you advertising?</p>
             <textarea className="input w-full resize-none text-sm" rows={4} placeholder="e.g. 'Our handmade leather bags, waterproof, lifetime warranty'" value={description} onChange={(e) => setDescription(e.target.value)} />
             <div className="flex items-center gap-2">
-              <button onClick={() => setStep("goal")} className="px-4 py-2.5 rounded-xl text-xs font-semibold" style={{ background: "rgba(255,255,255,0.06)", color: "var(--text-secondary)" }}>Back</button>
-              <button onClick={generateAdCopy} disabled={!description.trim() || generatingCopy} className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>
-                {generatingCopy ? (<><RefreshCw size={15} className="animate-spin" /> Writing ad copy…</>) : (<><Wand2 size={15} /> Generate Ad Copy</>)}
+              <button onClick={() => setStep("goal")} className="px-4 py-2.5 rounded-xl text-xs font-semibold" style={{ background: "rgba(23,23,28,0.06)", color: "var(--text-secondary)" }}>Back</button>
+              <button onClick={generateAdCopy} disabled={!description.trim() || generatingCopy} className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-[#fff] disabled:opacity-50" style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}>
+                {generatingCopy ? (<><RefreshCw size={15} className="animate-spin" /> Writing ad copy…</>) : (<><PenLine size={15} /> Generate Ad Copy</>)}
               </button>
             </div>
             {headline && (
-              <div className="rounded-xl p-3 space-y-2" style={{ background: "rgba(255,255,255,0.03)" }}>
+              <div className="rounded-xl p-3 space-y-2" style={{ background: "rgba(23,23,28,0.03)" }}>
                 <input className="input w-full text-sm font-bold" value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Headline" />
                 <textarea className="input w-full resize-none text-sm" rows={3} value={primaryText} onChange={(e) => setPrimaryText(e.target.value)} placeholder="Body text" />
                 <input className="input w-full text-sm" value={cta} onChange={(e) => setCta(e.target.value)} placeholder="Call to action, e.g. Shop Now" />
@@ -337,7 +336,7 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
         {step === "audience" && (
           <div className="rounded-2xl p-5 space-y-4" style={cardStyle}>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Which cities should see this?</p>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>Which cities should see this?</p>
               <div className="relative">
                 <input className="input w-full text-sm" placeholder="Search a city, e.g. Mumbai" value={citySearch} onChange={(e) => searchCities(e.target.value)} />
                 {searchingCities && <RefreshCw size={14} className="animate-spin absolute right-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />}
@@ -353,7 +352,7 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
               </div>
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {selectedCities.map((c) => (
-                  <span key={c.key} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(124,58,237,0.15)", color: "#c4b5fd" }}>
+                  <span key={c.key} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(104,92,232,0.15)", color: "#3a2fa8" }}>
                     {c.name} <button onClick={() => removeCity(c.key)}><X size={11} /></button>
                   </span>
                 ))}
@@ -368,11 +367,11 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
                 if (next && ageMin < 24) setAgeMin(Math.min(24, ageMax));
               }}
               className="w-full flex items-start gap-3 rounded-xl p-3 text-left"
-              style={{ background: isB2B ? "rgba(124,58,237,0.12)" : "rgba(255,255,255,0.03)", border: `1px solid ${isB2B ? "rgba(124,58,237,0.4)" : "rgba(255,255,255,0.08)"}` }}
+              style={{ background: isB2B ? "rgba(104,92,232,0.12)" : "rgba(23,23,28,0.03)", border: `1px solid ${isB2B ? "rgba(104,92,232,0.4)" : "rgba(23,23,28,0.08)"}` }}
             >
-              <Briefcase size={16} className="shrink-0 mt-0.5" style={{ color: isB2B ? "#c4b5fd" : "var(--text-muted)" }} />
+              <Briefcase size={16} className="shrink-0 mt-0.5" style={{ color: isB2B ? "#3a2fa8" : "var(--text-muted)" }} />
               <span>
-                <span className="block text-sm font-semibold" style={{ color: isB2B ? "#c4b5fd" : "white" }}>I&apos;m selling to businesses (B2B)</span>
+                <span className="block text-sm font-semibold" style={{ color: isB2B ? "#3a2fa8" : "white" }}>I&apos;m selling to businesses (B2B)</span>
                 <span className="block text-[11px]" style={{ color: "var(--text-muted)" }}>
                   Only reaches people Meta identifies as business owners or business Page admins, on top of your interests, and sets the minimum age to 24, so car owners and students don&apos;t fill your form.
                 </span>
@@ -380,7 +379,7 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
             </button>
 
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Age range: {ageMin}–{ageMax}</p>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>Age range: {ageMin}–{ageMax}</p>
               <div className="flex items-center gap-3">
                 <input type="range" min={13} max={65} value={ageMin} onChange={(e) => setAgeMin(Math.min(Number(e.target.value), ageMax))} className="flex-1" />
                 <input type="range" min={13} max={65} value={ageMax} onChange={(e) => setAgeMax(Math.max(Number(e.target.value), ageMin))} className="flex-1" />
@@ -388,16 +387,16 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
             </div>
 
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Gender</p>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>Gender</p>
               <div className="flex gap-2">
                 {(["all", "male", "female"] as const).map((g) => (
-                  <button key={g} onClick={() => setGenders(g)} className="px-4 py-2 rounded-lg text-xs font-semibold capitalize" style={{ background: genders === g ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.04)", border: `1px solid ${genders === g ? "rgba(124,58,237,0.5)" : "rgba(255,255,255,0.08)"}`, color: genders === g ? "#c4b5fd" : "var(--text-secondary)" }}>{g}</button>
+                  <button key={g} onClick={() => setGenders(g)} className="px-4 py-2 rounded-lg text-xs font-semibold capitalize" style={{ background: genders === g ? "rgba(104,92,232,0.2)" : "rgba(23,23,28,0.04)", border: `1px solid ${genders === g ? "rgba(104,92,232,0.5)" : "rgba(23,23,28,0.08)"}`, color: genders === g ? "#3a2fa8" : "var(--text-secondary)" }}>{g}</button>
                 ))}
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>
                 <Target size={12} className="inline mr-1" />Interest targeting <span className="text-[10px] font-normal">(recommended for lead/sales campaigns)</span>
               </p>
               <div className="relative">
@@ -416,7 +415,7 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
               </div>
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {selectedInterests.map((i) => (
-                  <span key={i.id} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(16,185,129,0.15)", color: "#34d399" }}>
+                  <span key={i.id} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(16,185,129,0.15)", color: "#0e9f6e" }}>
                     {i.name} <button onClick={() => removeInterest(i.id)}><X size={11} /></button>
                   </span>
                 ))}
@@ -429,60 +428,60 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
             </div>
 
             <div className="flex items-center gap-2">
-              <button onClick={() => setStep("describe")} className="px-4 py-2.5 rounded-xl text-xs font-semibold" style={{ background: "rgba(255,255,255,0.06)", color: "var(--text-secondary)" }}>Back</button>
-              <button onClick={() => setStep("creative")} className="flex-1 py-3 rounded-xl text-sm font-bold text-white" style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>Next</button>
+              <button onClick={() => setStep("describe")} className="px-4 py-2.5 rounded-xl text-xs font-semibold" style={{ background: "rgba(23,23,28,0.06)", color: "var(--text-secondary)" }}>Back</button>
+              <button onClick={() => setStep("creative")} className="flex-1 py-3 rounded-xl text-sm font-bold text-[#fff]" style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}>Next</button>
             </div>
           </div>
         )}
 
         {step === "creative" && (
           <div className="rounded-2xl p-5 space-y-4" style={cardStyle}>
-            <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Ad image</p>
+            <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Ad image</p>
             {imageDataUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={imageDataUrl} alt="Ad creative" className="w-full max-h-72 object-cover rounded-xl" />
             )}
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => fileInputRef.current?.click()} disabled={uploadingImage} className="flex items-center justify-center gap-2 py-3 rounded-xl text-xs font-semibold" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", color: "var(--text-secondary)" }}>
+              <button onClick={() => fileInputRef.current?.click()} disabled={uploadingImage} className="flex items-center justify-center gap-2 py-3 rounded-xl text-xs font-semibold" style={{ background: "rgba(23,23,28,0.04)", border: "1px solid rgba(23,23,28,0.08)", color: "var(--text-secondary)" }}>
                 <ImagePlus size={14} /> {uploadingImage ? "Uploading…" : "Upload Your Photo"}
               </button>
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e.target.files?.[0])} />
               <div className="flex gap-1.5">
                 <input className="input flex-1 text-xs" placeholder="Describe an image to generate" value={imagePrompt} onChange={(e) => setImagePrompt(e.target.value)} />
-                <button onClick={generateCreativeImage} disabled={!imagePrompt.trim() || generatingImage} className="px-3 rounded-xl" style={{ background: "rgba(124,58,237,0.2)", border: "1px solid rgba(124,58,237,0.4)" }}>
-                  {generatingImage ? <RefreshCw size={14} className="animate-spin" /> : <Sparkles size={14} style={{ color: "#c4b5fd" }} />}
+                <button onClick={generateCreativeImage} disabled={!imagePrompt.trim() || generatingImage} className="px-3 rounded-xl" style={{ background: "rgba(104,92,232,0.2)", border: "1px solid rgba(104,92,232,0.4)" }}>
+                  {generatingImage ? <RefreshCw size={14} className="animate-spin" /> : <PenLine size={14} style={{ color: "#3a2fa8" }} />}
                 </button>
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Where should the ad link to?</p>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>Where should the ad link to?</p>
               <input className="input w-full text-sm" placeholder="https://www.yourwebsite.com" value={destinationUrl} onChange={(e) => setDestinationUrl(e.target.value)} />
             </div>
 
             <div className="flex items-center gap-2">
-              <button onClick={() => setStep("audience")} className="px-4 py-2.5 rounded-xl text-xs font-semibold" style={{ background: "rgba(255,255,255,0.06)", color: "var(--text-secondary)" }}>Back</button>
-              <button onClick={() => setStep("budget")} disabled={!finalImageUrl || !destinationUrl.trim()} className="flex-1 py-3 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>Next</button>
+              <button onClick={() => setStep("audience")} className="px-4 py-2.5 rounded-xl text-xs font-semibold" style={{ background: "rgba(23,23,28,0.06)", color: "var(--text-secondary)" }}>Back</button>
+              <button onClick={() => setStep("budget")} disabled={!finalImageUrl || !destinationUrl.trim()} className="flex-1 py-3 rounded-xl text-sm font-bold text-[#fff] disabled:opacity-50" style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}>Next</button>
             </div>
           </div>
         )}
 
         {step === "budget" && (
           <div className="rounded-2xl p-5 space-y-4" style={cardStyle}>
-            <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Daily budget (₹)</p>
+            <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Daily budget (₹)</p>
             <input type="number" min={100} step={50} className="input w-full text-lg font-bold" value={dailyBudget} onChange={(e) => setDailyBudget(Number(e.target.value))} />
-            {budgetHint && <p className="text-xs" style={{ color: "var(--text-muted)" }}>💡 AI suggestion: {budgetHint}</p>}
+            {budgetHint && <p className="text-xs" style={{ color: "var(--text-muted)" }}>Suggested: {budgetHint}</p>}
             {(goal === "leads" || goal === "sales") && dailyBudget < 1000 && (
-              <p className="text-[11px] rounded-lg px-3 py-2" style={{ background: "rgba(245,158,11,0.1)", color: "#fbbf24", border: "1px solid rgba(245,158,11,0.2)" }}>
+              <p className="text-[11px] rounded-lg px-3 py-2" style={{ background: "rgba(245,158,11,0.1)", color: "#a8640c", border: "1px solid rgba(245,158,11,0.2)" }}>
                 Below ₹1,000/day, Meta usually can&apos;t get the ~50 leads a week it needs to learn who converts, so lead quality and cost stay unstable. One well-funded leads campaign beats several small ones.
               </p>
             )}
-            <p className="text-[11px] rounded-lg px-3 py-2" style={{ background: "rgba(245,158,11,0.1)", color: "#fbbf24", border: "1px solid rgba(245,158,11,0.2)" }}>
+            <p className="text-[11px] rounded-lg px-3 py-2" style={{ background: "rgba(245,158,11,0.1)", color: "#a8640c", border: "1px solid rgba(245,158,11,0.2)" }}>
               This creates the campaign PAUSED on Meta — no money is spent until you review it in Meta Ads Manager and switch it on yourself.
             </p>
             <div className="flex items-center gap-2">
-              <button onClick={() => setStep("creative")} className="px-4 py-2.5 rounded-xl text-xs font-semibold" style={{ background: "rgba(255,255,255,0.06)", color: "var(--text-secondary)" }}>Back</button>
-              <button onClick={() => setStep("review")} disabled={dailyBudget < 100} className="flex-1 py-3 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>Next</button>
+              <button onClick={() => setStep("creative")} className="px-4 py-2.5 rounded-xl text-xs font-semibold" style={{ background: "rgba(23,23,28,0.06)", color: "var(--text-secondary)" }}>Back</button>
+              <button onClick={() => setStep("review")} disabled={dailyBudget < 100} className="flex-1 py-3 rounded-xl text-sm font-bold text-[#fff] disabled:opacity-50" style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}>Next</button>
             </div>
           </div>
         )}
@@ -491,7 +490,7 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
           <div className="rounded-2xl p-5 space-y-4" style={cardStyle}>
             {!launchResult ? (
               <>
-                <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Review before launch</p>
+                <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Review before launch</p>
                 {imageDataUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={imageDataUrl} alt="" className="w-full max-h-56 object-cover rounded-xl" />
@@ -499,7 +498,7 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
                 <div className="text-sm space-y-1">
                   <p className="font-bold text-white">{headline}</p>
                   <p style={{ color: "var(--text-secondary)" }}>{primaryText}</p>
-                  <p className="text-xs" style={{ color: "#c4b5fd" }}>{cta} → {destinationUrl}</p>
+                  <p className="text-xs" style={{ color: "#3a2fa8" }}>{cta} → {destinationUrl}</p>
                 </div>
                 <div className="text-xs space-y-1" style={{ color: "var(--text-muted)" }}>
                   <p>Goal: {GOALS.find((g) => g.id === goal)?.label}</p>
@@ -509,23 +508,23 @@ export default function AdCampaignBuilder({ orgId, connectedPlatforms }: { orgId
                   <p>Placements: Facebook + Instagram (no Audience Network)</p>
                   <p>Daily budget: ₹{dailyBudget}</p>
                 </div>
-                <button onClick={launchCampaign} disabled={launching} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>
+                <button onClick={launchCampaign} disabled={launching} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-[#fff] disabled:opacity-50" style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}>
                   {launching ? (<><RefreshCw size={15} className="animate-spin" /> Creating on Meta…</>) : (<><Rocket size={15} /> Create Campaign (Paused)</>)}
                 </button>
               </>
             ) : (
               <div className="text-center space-y-2 py-4">
-                <Check size={28} className="mx-auto" style={{ color: "#34d399" }} />
-                <p className="text-sm font-bold" style={{ color: "#34d399" }}>Campaign created on Meta</p>
+                <Check size={28} className="mx-auto" style={{ color: "#0e9f6e" }} />
+                <p className="text-sm font-bold" style={{ color: "#0e9f6e" }}>Campaign created on Meta</p>
                 <p className="text-xs" style={{ color: "var(--text-muted)" }}>{launchResult.note}</p>
                 {launchResult.businessBehaviors.length > 0 && (
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>B2B layer: {launchResult.businessBehaviors.map((b) => b.name).join(" / ")}</p>
                 )}
                 {launchResult.warnings.length > 0 && (
                   <div className="rounded-lg p-3 space-y-1.5 text-left mt-3" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)" }}>
-                    <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: "#fbbf24" }}><AlertTriangle size={13} /> Fix before activating</p>
+                    <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: "#a8640c" }}><AlertTriangle size={13} /> Fix before activating</p>
                     {launchResult.warnings.map((w, i) => (
-                      <p key={i} className="text-xs" style={{ color: "#fcd34d" }}>• {w}</p>
+                      <p key={i} className="text-xs" style={{ color: "#a8640c" }}>• {w}</p>
                     ))}
                   </div>
                 )}

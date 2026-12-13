@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Header from "@/components/layout/Header";
 import {
-  Sparkles, ImagePlus, X, Wand2, RefreshCw, Film, Check, Send, CalendarClock,
+  PenLine, ImagePlus, X, RefreshCw, Film, Check, Send, CalendarClock,
 } from "lucide-react";
 import type { SocialAccount } from "@/types/database";
 import { resizeImageFile } from "@/lib/image";
@@ -296,7 +296,7 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
   return (
     <div>
       <Header title="Product Reel" />
-      <div className="p-6 max-w-5xl mx-auto space-y-5">
+      <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-5">
 
         {/* Step indicator */}
         <div className="flex items-center gap-1.5">
@@ -305,9 +305,9 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
               <div
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap"
                 style={{
-                  background: i === stepIndex ? "rgba(124,58,237,0.2)" : i < stepIndex ? "rgba(16,185,129,0.1)" : "rgba(255,255,255,0.04)",
-                  color: i === stepIndex ? "#c4b5fd" : i < stepIndex ? "#34d399" : "var(--text-muted)",
-                  border: `1px solid ${i === stepIndex ? "rgba(124,58,237,0.4)" : "transparent"}`,
+                  background: i === stepIndex ? "rgba(104,92,232,0.2)" : i < stepIndex ? "rgba(16,185,129,0.1)" : "rgba(23,23,28,0.04)",
+                  color: i === stepIndex ? "#3a2fa8" : i < stepIndex ? "#0e9f6e" : "var(--text-muted)",
+                  border: `1px solid ${i === stepIndex ? "rgba(104,92,232,0.4)" : "transparent"}`,
                 }}
               >
                 {i < stepIndex ? <Check size={12} /> : <span>{i + 1}</span>} {s.label}
@@ -318,7 +318,7 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
         </div>
 
         {error && (
-          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
             {error}
           </p>
         )}
@@ -327,7 +327,7 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
         {step === "setup" && (
           <div className="rounded-2xl p-5 space-y-4" style={cardStyle}>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Product / Brief</p>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>Product / Brief</p>
               <textarea
                 className="input w-full resize-none text-sm"
                 rows={3}
@@ -337,7 +337,7 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
               />
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>What kind of reel?</p>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>What kind of reel?</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
                 {CONTENT_CATEGORIES.map((c) => (
                   <button
@@ -346,9 +346,9 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
                     title={c.description}
                     className="px-3 py-2 rounded-xl text-xs font-semibold text-left transition-all"
                     style={{
-                      background: categoryId === c.id ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.04)",
-                      border: categoryId === c.id ? "1px solid rgba(124,58,237,0.5)" : "1px solid rgba(255,255,255,0.08)",
-                      color: categoryId === c.id ? "#c4b5fd" : "var(--text-secondary)",
+                      background: categoryId === c.id ? "rgba(104,92,232,0.2)" : "rgba(23,23,28,0.04)",
+                      border: categoryId === c.id ? "1px solid rgba(104,92,232,0.5)" : "1px solid rgba(23,23,28,0.08)",
+                      color: categoryId === c.id ? "#3a2fa8" : "var(--text-secondary)",
                     }}
                   >
                     {c.label}
@@ -357,7 +357,7 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
               </div>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>How long should the video be?</p>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>How long should the video be?</p>
               <div className="flex flex-wrap gap-2">
                 {[5, 10, 15, 20, 25, 30].map((secs) => (
                   <button
@@ -365,9 +365,9 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
                     onClick={() => setTargetDuration(secs)}
                     className="px-3.5 py-2 rounded-lg text-xs font-semibold transition-all"
                     style={{
-                      background: targetDuration === secs ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.04)",
-                      border: `1px solid ${targetDuration === secs ? "rgba(124,58,237,0.5)" : "rgba(255,255,255,0.08)"}`,
-                      color: targetDuration === secs ? "#c4b5fd" : "var(--text-secondary)",
+                      background: targetDuration === secs ? "rgba(104,92,232,0.2)" : "rgba(23,23,28,0.04)",
+                      border: `1px solid ${targetDuration === secs ? "rgba(104,92,232,0.5)" : "rgba(23,23,28,0.08)"}`,
+                      color: targetDuration === secs ? "#3a2fa8" : "var(--text-secondary)",
                     }}
                   >
                     {secs}s
@@ -377,7 +377,7 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
               <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>More photos = more scenes needed to fill a longer video — upload enough for the length you pick.</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Aspect Ratio</p>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>Aspect Ratio</p>
               <div className="flex gap-2">
                 {ASPECT_RATIOS.map((ar) => (
                   <button
@@ -385,9 +385,9 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
                     onClick={() => setAspectRatio(ar)}
                     className="px-4 py-2 rounded-lg text-xs font-semibold transition-all"
                     style={{
-                      background: aspectRatio === ar ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.04)",
-                      border: `1px solid ${aspectRatio === ar ? "rgba(124,58,237,0.5)" : "rgba(255,255,255,0.08)"}`,
-                      color: aspectRatio === ar ? "#c4b5fd" : "var(--text-secondary)",
+                      background: aspectRatio === ar ? "rgba(104,92,232,0.2)" : "rgba(23,23,28,0.04)",
+                      border: `1px solid ${aspectRatio === ar ? "rgba(104,92,232,0.5)" : "rgba(23,23,28,0.08)"}`,
+                      color: aspectRatio === ar ? "#3a2fa8" : "var(--text-secondary)",
                     }}
                   >
                     {ar}
@@ -396,28 +396,28 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
               </div>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Video Quality</p>
+              <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>Video Quality</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => setQuality("kenburns")}
                   className="px-3 py-2.5 rounded-xl text-left transition-all"
                   style={{
-                    background: quality === "kenburns" ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.04)",
-                    border: `1px solid ${quality === "kenburns" ? "rgba(124,58,237,0.5)" : "rgba(255,255,255,0.08)"}`,
+                    background: quality === "kenburns" ? "rgba(104,92,232,0.2)" : "rgba(23,23,28,0.04)",
+                    border: `1px solid ${quality === "kenburns" ? "rgba(104,92,232,0.5)" : "rgba(23,23,28,0.08)"}`,
                   }}
                 >
-                  <p className="text-xs font-bold" style={{ color: quality === "kenburns" ? "#c4b5fd" : "var(--text-secondary)" }}>Free — Pan &amp; Zoom</p>
+                  <p className="text-xs font-bold" style={{ color: quality === "kenburns" ? "#3a2fa8" : "var(--text-secondary)" }}>Free — Pan &amp; Zoom</p>
                   <p className="text-[10px] mt-0.5" style={{ color: "var(--text-muted)" }}>Local, $0, camera motion only</p>
                 </button>
                 <button
                   onClick={() => setQuality("cinematic")}
                   className="px-3 py-2.5 rounded-xl text-left transition-all"
                   style={{
-                    background: quality === "cinematic" ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.04)",
-                    border: `1px solid ${quality === "cinematic" ? "rgba(124,58,237,0.5)" : "rgba(255,255,255,0.08)"}`,
+                    background: quality === "cinematic" ? "rgba(104,92,232,0.2)" : "rgba(23,23,28,0.04)",
+                    border: `1px solid ${quality === "cinematic" ? "rgba(104,92,232,0.5)" : "rgba(23,23,28,0.08)"}`,
                   }}
                 >
-                  <p className="text-xs font-bold" style={{ color: quality === "cinematic" ? "#c4b5fd" : "var(--text-secondary)" }}>Cinematic AI</p>
+                  <p className="text-xs font-bold" style={{ color: quality === "cinematic" ? "#3a2fa8" : "var(--text-secondary)" }}>Cinematic AI</p>
                   <p className="text-[10px] mt-0.5" style={{ color: "var(--text-muted)" }}>Real motion/lighting, paid per clip</p>
                 </button>
               </div>
@@ -429,8 +429,8 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
             <button
               onClick={() => setStep("photos")}
               disabled={!topic.trim()}
-              className="w-full py-3 rounded-xl text-sm font-bold text-white transition-all disabled:opacity-50"
-              style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}
+              className="w-full py-3 rounded-xl text-sm font-bold text-[#fff] transition-all disabled:opacity-50"
+              style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}
             >
               Next — Upload Photos
             </button>
@@ -440,7 +440,7 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
         {/* Step: photos */}
         {step === "photos" && (
           <div className="rounded-2xl p-5 space-y-4" style={cardStyle}>
-            <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+            <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>
               Product Photos — one scene per photo, 3-6 works best for a 20-30s reel
             </p>
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
@@ -451,11 +451,11 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
                   <button
                     onClick={() => removePhoto(i)}
                     className="absolute top-1 right-1 w-6 h-6 rounded-full flex items-center justify-center"
-                    style={{ background: "rgba(0,0,0,0.6)" }}
+                    style={{ background: "rgba(255,255,255,0.92)", boxShadow: "0 1px 3px rgba(0,0,0,0.15)" }}
                   >
                     <X size={12} className="text-white" />
                   </button>
-                  <span className="absolute bottom-1 left-1 text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(0,0,0,0.6)", color: "white" }}>
+                  <span className="absolute bottom-1 left-1 text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(255,255,255,0.9)", color: "var(--text-primary)" }}>
                     Scene {i + 1}
                   </span>
                 </div>
@@ -473,7 +473,7 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
               <button
                 onClick={() => setStep("setup")}
                 className="px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors"
-                style={{ background: "rgba(255,255,255,0.06)", color: "var(--text-secondary)" }}
+                style={{ background: "rgba(23,23,28,0.06)", color: "var(--text-secondary)" }}
               >
                 Back
               </button>
@@ -481,9 +481,9 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
                 onClick={generateScript}
                 disabled={!photos.length || generatingScript}
                 className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white transition-all disabled:opacity-50"
-                style={{ background: generatingScript ? "rgba(124,58,237,0.5)" : "linear-gradient(135deg,#7c3aed,#a855f7)" }}
+                style={{ background: generatingScript ? "rgba(104,92,232,0.5)" : "linear-gradient(135deg,#685ce8,#6257e6)" }}
               >
-                {generatingScript ? (<><RefreshCw size={15} className="animate-spin" /> Writing scene callouts…</>) : (<><Wand2 size={15} /> Generate Scene Script</>)}
+                {generatingScript ? (<><RefreshCw size={15} className="animate-spin" /> Writing scene callouts…</>) : (<><PenLine size={15} /> Generate Scene Script</>)}
               </button>
             </div>
           </div>
@@ -492,17 +492,17 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
         {/* Step: scenes */}
         {step === "scenes" && (
           <div className="rounded-2xl p-5 space-y-3" style={cardStyle}>
-            <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+            <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>
               Review each scene&apos;s on-screen text — edit anything before rendering
             </p>
             {scenes.map((s, i) => (
-              <div key={s.sceneNumber} className="flex gap-3 items-center rounded-xl p-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
+              <div key={s.sceneNumber} className="flex gap-3 items-center rounded-xl p-3" style={{ background: "rgba(23,23,28,0.03)", border: "1px solid var(--border)" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photos[i]} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0" />
                 <div className="flex-1 space-y-1">
                   <div className="flex items-center gap-2 text-[10px] font-semibold" style={{ color: "var(--text-muted)" }}>
                     <span>Scene {s.sceneNumber}</span>
-                    <span className="px-1.5 py-0.5 rounded" style={{ background: "rgba(124,58,237,0.15)", color: "#a78bfa" }}>{s.camera}</span>
+                    <span className="px-1.5 py-0.5 rounded" style={{ background: "rgba(104,92,232,0.15)", color: "#4c40c8" }}>{s.camera}</span>
                     <span>{s.durationSeconds}s</span>
                   </div>
                   <input
@@ -517,14 +517,14 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
               <button
                 onClick={() => setStep("photos")}
                 className="px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors"
-                style={{ background: "rgba(255,255,255,0.06)", color: "var(--text-secondary)" }}
+                style={{ background: "rgba(23,23,28,0.06)", color: "var(--text-secondary)" }}
               >
                 Back
               </button>
               <button
                 onClick={() => { setStep("render"); void startRendering(); }}
-                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white transition-all"
-                style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}
+                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-[#fff] transition-all"
+                style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}
               >
                 <Film size={15} /> Render Reel
               </button>
@@ -535,36 +535,36 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
         {/* Step: render */}
         {step === "render" && (
           <div className="rounded-2xl p-5 space-y-3" style={cardStyle}>
-            <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Rendering scenes</p>
+            <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Rendering scenes</p>
             {scenes.map((s) => {
               const result = sceneResults[s.sceneNumber];
               return (
-                <div key={s.sceneNumber} className="flex items-center justify-between rounded-xl px-3 py-2.5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
+                <div key={s.sceneNumber} className="flex items-center justify-between rounded-xl px-3 py-2.5" style={{ background: "rgba(23,23,28,0.03)", border: "1px solid var(--border)" }}>
                   <span className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>Scene {s.sceneNumber} — {s.onScreenText}</span>
-                  {result?.status === "running" && <RefreshCw size={14} className="animate-spin" style={{ color: "#a78bfa" }} />}
+                  {result?.status === "running" && <RefreshCw size={14} className="animate-spin" style={{ color: "#4c40c8" }} />}
                   {result?.status === "done" && (
                     <span className="flex items-center gap-1.5">
                       {result.usedProvider && result.usedProvider !== "PiAPI (Kling)" && (
                         <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>via {result.usedProvider}</span>
                       )}
-                      <Check size={14} style={{ color: "#34d399" }} />
+                      <Check size={14} style={{ color: "#0e9f6e" }} />
                     </span>
                   )}
-                  {result?.status === "error" && <span className="text-[10px]" style={{ color: "#f87171" }}>{result.error}</span>}
+                  {result?.status === "error" && <span className="text-[10px]" style={{ color: "#d9363e" }}>{result.error}</span>}
                   {!result && <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>Queued</span>}
                 </div>
               );
             })}
             {stitching && (
-              <div className="flex items-center gap-2 text-xs font-semibold py-2" style={{ color: "#a78bfa" }}>
+              <div className="flex items-center gap-2 text-xs font-semibold py-2" style={{ color: "#4c40c8" }}>
                 <RefreshCw size={14} className="animate-spin" /> Stitching scenes into one reel…
               </div>
             )}
             {!rendering && !stitching && allScenesDone && !stitchedVideoUrl && (
               <button
                 onClick={() => void stitchScenes(sceneResults)}
-                className="w-full py-3 rounded-xl text-sm font-bold text-white"
-                style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}
+                className="w-full py-3 rounded-xl text-sm font-bold text-[#fff]"
+                style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}
               >
                 Retry Stitching
               </button>
@@ -584,7 +584,7 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
             {!submitted ? (
               <div className="rounded-2xl p-5 space-y-4" style={cardStyle}>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Platforms</p>
+                  <p className="text-xs font-bold tracking-[0.01em] mb-2" style={{ color: "var(--text-muted)" }}>Platforms</p>
                   <div className="flex flex-wrap gap-2">
                     {PUBLISHABLE_PLATFORMS.map((p) => {
                       const connected = connectedPlatforms.includes(p);
@@ -596,9 +596,9 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
                           title={connected ? "" : "Connect this platform on Social Accounts first"}
                           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all disabled:opacity-40"
                           style={{
-                            background: platforms.includes(p) ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.04)",
-                            border: `1px solid ${platforms.includes(p) ? "rgba(124,58,237,0.5)" : "rgba(255,255,255,0.08)"}`,
-                            color: platforms.includes(p) ? "#c4b5fd" : "var(--text-secondary)",
+                            background: platforms.includes(p) ? "rgba(104,92,232,0.2)" : "rgba(23,23,28,0.04)",
+                            border: `1px solid ${platforms.includes(p) ? "rgba(104,92,232,0.5)" : "rgba(23,23,28,0.08)"}`,
+                            color: platforms.includes(p) ? "#3a2fa8" : "var(--text-secondary)",
                           }}
                         >
                           {p}
@@ -612,14 +612,14 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Caption</p>
+                  <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Caption</p>
                   <button
                     onClick={generateCaption}
                     disabled={!platforms.length || generatingCaption}
                     className="flex items-center gap-1 text-[11px] font-semibold disabled:opacity-40"
-                    style={{ color: "#a78bfa" }}
+                    style={{ color: "#4c40c8" }}
                   >
-                    <Sparkles size={11} /> {generatingCaption ? "Suggesting…" : "Suggest caption & hashtags"}
+                    <PenLine size={11} /> {generatingCaption ? "Suggesting…" : "Suggest caption & hashtags"}
                   </button>
                 </div>
                 <textarea className="input w-full resize-none text-sm" rows={4} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Write a caption, or click 'Suggest caption & hashtags' above" />
@@ -628,16 +628,16 @@ export default function ProductReelView({ orgId, connectedPlatforms }: { orgId: 
                 <button
                   onClick={submitForApproval}
                   disabled={submitting || !platforms.length || !caption.trim()}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white transition-all disabled:opacity-50"
-                  style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-[#fff] transition-all disabled:opacity-50"
+                  style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}
                 >
                   {submitting ? (<><RefreshCw size={15} className="animate-spin" /> Submitting…</>) : (<><Send size={15} /> Submit for Approval</>)}
                 </button>
               </div>
             ) : (
               <div className="rounded-2xl p-6 text-center space-y-2" style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.25)" }}>
-                <CalendarClock size={24} className="mx-auto" style={{ color: "#34d399" }} />
-                <p className="text-sm font-bold" style={{ color: "#34d399" }}>Submitted for approval</p>
+                <CalendarClock size={24} className="mx-auto" style={{ color: "#0e9f6e" }} />
+                <p className="text-sm font-bold" style={{ color: "#0e9f6e" }}>Submitted for approval</p>
                 <p className="text-xs" style={{ color: "var(--text-muted)" }}>Approving it on the Approvals page will auto-publish to the selected platform(s).</p>
               </div>
             )}

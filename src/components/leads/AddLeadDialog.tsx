@@ -92,7 +92,7 @@ export default function AddLeadDialog({ open, onOpenChange, orgId, onCreated }: 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50" style={{ background: "rgba(0,0,0,0.6)" }} />
+        <Dialog.Overlay className="fixed inset-0 z-50" style={{ background: "rgba(23,23,28,0.28)" }} />
         <Dialog.Content
           className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md rounded-2xl p-5 space-y-4"
           style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)" }}
@@ -142,7 +142,7 @@ export default function AddLeadDialog({ open, onOpenChange, orgId, onCreated }: 
             </Select.Root>
 
             {error && (
-              <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+              <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
                 {error}
               </p>
             )}

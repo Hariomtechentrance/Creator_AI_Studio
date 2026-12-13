@@ -3,6 +3,7 @@ import type { Database } from "@/types/database";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { executeClaudeStudioPrompt } from "@/lib/ai/claudeStudioCopilot";
+import { CLAUDE_MODEL } from "@/lib/ai/anthropic";
 import { getBrandProfile } from "@/lib/supabase/brand";
 import { spendCredits } from "@/lib/credits";
 
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
         campaign_id: null,
         ai_generated: true,
         original_prompt: p.mediaPrompt || p.title,
-        ai_model_used: "claude-3-5-sonnet",
+        ai_model_used: CLAUDE_MODEL,
         approved_by: null,
         approved_at: null,
         scheduled_at: null,

@@ -1,23 +1,16 @@
 import type { NextRequest } from "next/server";
-import { getGbpContext } from "@/lib/social/gbpServerContext";
-import { fetchGbpReviews } from "@/lib/social/googleBusinessProfile";
+import { requireGbpAccount } from "@/lib/gbp/access";
+import { getSettings } from "@/lib/gbp/service";
 
-export const maxDuration = 30;
-
-// Lists the connected profile's reviews with each one's existing owner reply,
-// so the UI can show "unanswered" and pre-fill the reply box.
+/** Reviews as last synced, newest first. */
 export async function GET(request: NextRequest) {
-  const accountId = request.nextUrl.searchParams.get("accountId");
-  if (!accountId) return Response.json({ error: "accountId is required" }, { status: 400 });
+  const access = await requireGbpAccount(request.nextUrl.searchParams.get("accountId"));
+  if (!access.ok) return access.response;
 
-  const resolved = await getGbpContext(accountId);
-  if (!resolved.ok) return Response.json({ error: resolved.error }, { status: resolved.status });
-
-  try {
-    const reviews = await fetchGbpReviews(resolved.ctx.accessToken, resolved.ctx.locationResource);
-    const unanswered = reviews.filter((r) => !r.reply).length;
-    return Response.json({ reviews, unanswered });
-  } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : "Couldn't load reviews" }, { status: 502 });
-  }
+  const [{ data, error }, settings] = await Promise.all([
+    access.admin.from("gbp_reviews").select("*").eq("social_account_id", access.account.id).order("create_time", { ascending: false }).limit(300),
+    getSettings(access.admin, access.account),
+  ]);
+  if (error) return Response.json({ error: error.message }, { status: 500 });
+  return Response.json({ reviews: data ?? [], settings });
 }

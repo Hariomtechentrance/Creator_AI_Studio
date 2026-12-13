@@ -42,8 +42,8 @@ export default function PublishView({ initialPosts }: { initialPosts: ContentPos
   return (
     <div>
       <Header title="Publishing Hub" />
-      <div className="p-6 max-w-4xl mx-auto space-y-5">
-        <div className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.2)" }}>
+      <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-5">
+        <div className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "rgba(104,92,232,0.08)", border: "1px solid rgba(104,92,232,0.2)" }}>
           <Send size={15} className="text-violet-400 shrink-0" />
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
             Publishing goes live on Facebook/Instagram/LinkedIn if connected (see Social Accounts). Other platforms aren&apos;t wired yet and will show &ldquo;not built&rdquo; per-platform below.
@@ -78,7 +78,7 @@ export default function PublishView({ initialPosts }: { initialPosts: ContentPos
                     onClick={() => handlePublish(post.id)}
                     disabled={publishing === post.id || post.status === "published"}
                     className="ml-auto px-2.5 py-1 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ background: "rgba(124,58,237,0.15)", border: "1px solid rgba(124,58,237,0.3)", color: "#c4b5fd" }}
+                    style={{ background: "rgba(104,92,232,0.15)", border: "1px solid rgba(104,92,232,0.3)", color: "#3a2fa8" }}
                   >
                     {publishing === post.id ? "Publishing…" : post.status === "published" ? "Published" : "Publish Now"}
                   </button>
@@ -86,7 +86,7 @@ export default function PublishView({ initialPosts }: { initialPosts: ContentPos
                 {results[post.id] && (
                   <div className="mt-2 space-y-1">
                     {Object.entries(results[post.id]).map(([platform, r]) => (
-                      <p key={platform} className="text-[11px]" style={{ color: r.success ? "#34d399" : "#f87171" }}>
+                      <p key={platform} className="text-[11px]" style={{ color: r.success ? "#0e9f6e" : "#d9363e" }}>
                         {platform}: {r.success ? "Published" : r.error}
                       </p>
                     ))}
