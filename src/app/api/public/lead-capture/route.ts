@@ -6,7 +6,7 @@ import { notifyOrgMembers } from "@/lib/supabase/notifications-server";
 import { runAutomations } from "@/lib/automations/engine";
 import { sendMetaConversionEvent } from "@/lib/social/metaConversions";
 import { sendGa4Event, randomGa4ClientId } from "@/lib/analytics/ga4";
-import { checkAndIncrement } from "@/lib/rateLimit";
+import { checkAndIncrement, clientIp as visitorIp } from "@/lib/rateLimit";
 import { normalizeIndianMobile, isObviouslyFakeMobile } from "@/lib/leads/phone";
 import { evaluateQualification, parseQualifyingFields, LEAD_TAG_DISQUALIFIED, LEAD_TAG_SPAM } from "@/lib/leads/qualification";
 import { sanitizeAttribution, buildFbc, type LeadTrackingData } from "@/lib/leads/attribution";
@@ -67,7 +67,8 @@ export async function POST(request: NextRequest) {
     return Response.json({ success: true, eventId: null, eventName: null });
   }
 
-  const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || null;
+  const ip = visitorIp(request.headers);
+  const clientIp = ip === "unknown" ? null : ip;
   const rate = await checkAndIncrement(`lead-capture:${slug}:${clientIp ?? "unknown"}`, { max: 5, windowMs: 10 * 60_000 });
   if (!rate.ok) {
     return Response.json({ error: "Too many submissions from this connection — please try again in a few minutes." }, { status: 429 });

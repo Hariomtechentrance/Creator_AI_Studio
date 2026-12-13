@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getStripeClient, isStripeConfigured, findCreditPack } from "@/lib/stripe";
+import { getStripeClient, isStripeConfigured, findCreditPack, priceIdForPlan } from "@/lib/stripe";
 
 function isSupabaseConfigured(): boolean {
   return (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").startsWith("http");
@@ -15,15 +15,21 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Billing isn't configured yet — add STRIPE_SECRET_KEY and price IDs to .env.local" }, { status: 400 });
   }
 
-  let body: { priceId?: string; packId?: string };
+  let body: { planId?: string; packId?: string };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  if (!body.priceId && !body.packId) {
-    return Response.json({ error: "priceId or packId is required" }, { status: 400 });
+  if (!body.planId && !body.packId) {
+    return Response.json({ error: "planId or packId is required" }, { status: 400 });
+  }
+  // The price is looked up server-side from the plan name, so only this app's
+  // plans can be bought here — never another price in the Stripe account.
+  const planPriceId = body.packId ? undefined : priceIdForPlan(body.planId);
+  if (!body.packId && !planPriceId) {
+    return Response.json({ error: "This plan isn't available yet. Contact support to upgrade." }, { status: 400 });
   }
 
   const supabase = await createClient();
@@ -80,7 +86,7 @@ export async function POST(request: NextRequest) {
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: "subscription",
-      line_items: [{ price: body.priceId, quantity: 1 }],
+      line_items: [{ price: planPriceId, quantity: 1 }],
       success_url: `${appUrl}/pricing?checkout=success`,
       cancel_url: `${appUrl}/pricing?checkout=cancelled`,
       metadata: { userId: user.id },

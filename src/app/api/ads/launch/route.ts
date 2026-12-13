@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   // can't call /act_{id}/... endpoints. This was silently broken before:
   // it queried the Page token here and every Meta launch would have failed.
   const tokenPlatform = platform === "facebook" ? "meta_ads" : platform;
-  const { data: accounts } = await supabase
+  const { data: accounts } = await createAdminClient()
     .from("social_accounts")
     .select("*")
     .eq("org_id", campaign.org_id)

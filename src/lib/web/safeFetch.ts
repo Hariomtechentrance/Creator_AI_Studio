@@ -101,7 +101,7 @@ export interface FetchedPage {
   truncated: boolean;
 }
 
-function requestOnce(url: URL, timeoutMs: number, maxBytes: number): Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string; truncated: boolean }> {
+function requestOnce(url: URL, timeoutMs: number, maxBytes: number): Promise<{ status: number; headers: http.IncomingHttpHeaders; body: Buffer; truncated: boolean }> {
   const lib = url.protocol === "https:" ? https : http;
   return new Promise((resolve, reject) => {
     const req = lib.request(
@@ -121,7 +121,7 @@ function requestOnce(url: URL, timeoutMs: number, maxBytes: number): Promise<{ s
         const status = res.statusCode ?? 0;
         if (status >= 300 && status < 400 && res.headers.location) {
           res.resume();
-          return resolve({ status, headers: res.headers, body: "", truncated: false });
+          return resolve({ status, headers: res.headers, body: Buffer.alloc(0), truncated: false });
         }
 
         let stream: Readable = res;
@@ -140,13 +140,13 @@ function requestOnce(url: URL, timeoutMs: number, maxBytes: number): Promise<{ s
             truncated = true;
             chunks.push(chunk.subarray(0, chunk.length - (size - maxBytes)));
             res.destroy();
-            resolve({ status, headers: res.headers, body: Buffer.concat(chunks).toString("utf8"), truncated });
+            resolve({ status, headers: res.headers, body: Buffer.concat(chunks), truncated });
             return;
           }
           chunks.push(chunk);
         });
         stream.on("end", () => {
-          if (!truncated) resolve({ status, headers: res.headers, body: Buffer.concat(chunks).toString("utf8"), truncated });
+          if (!truncated) resolve({ status, headers: res.headers, body: Buffer.concat(chunks), truncated });
         });
         stream.on("error", (err) => {
           if (!truncated) reject(err);
@@ -180,9 +180,34 @@ export async function fetchPublicPage(
       finalUrl: current.toString(),
       status: res.status,
       contentType: String(res.headers["content-type"] ?? ""),
-      body: res.body,
+      body: res.body.toString("utf8"),
       truncated: res.truncated,
     };
   }
   throw new Error("The website redirected too many times");
+}
+
+/**
+ * Downloads a file (image, video clip) from a URL that came from a request,
+ * with the same private-network checks as fetchPublicPage. Rejects anything
+ * over `maxBytes` instead of returning a cut-off file.
+ */
+export async function fetchPublicBytes(
+  input: string,
+  options: { timeoutMs?: number; maxBytes?: number } = {},
+): Promise<{ bytes: Buffer; contentType: string }> {
+  const timeoutMs = options.timeoutMs ?? 60_000;
+  const maxBytes = options.maxBytes ?? 50 * 1024 * 1024;
+  let current = normalizeWebsiteUrl(input);
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const res = await requestOnce(current, timeoutMs, maxBytes);
+    if (res.status >= 300 && res.status < 400 && res.headers.location) {
+      current = normalizeWebsiteUrl(new URL(res.headers.location, current).toString());
+      continue;
+    }
+    if (res.status < 200 || res.status >= 300) throw new Error(`Download failed (${res.status})`);
+    if (res.truncated) throw new Error(`The file is larger than ${Math.round(maxBytes / 1024 / 1024)} MB`);
+    return { bytes: res.body, contentType: String(res.headers["content-type"] ?? "") };
+  }
+  throw new Error("The file URL redirected too many times");
 }

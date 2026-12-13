@@ -43,3 +43,9 @@ export const CREDIT_PACKS: CreditPack[] = [
 export function findCreditPack(id: string | undefined): CreditPack | undefined {
   return CREDIT_PACKS.find((p) => p.id === id);
 }
+
+/** The Stripe price for a plan, from the server-only STRIPE_*_PRICE_ID env vars. */
+export function priceIdForPlan(plan: string | undefined): string | undefined {
+  const entry = Object.entries(PLAN_BY_PRICE_ID).find(([priceId, name]) => priceId && name === plan);
+  return entry?.[0];
+}

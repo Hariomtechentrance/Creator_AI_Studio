@@ -187,7 +187,7 @@ function WhatsAppConnectDialog({ orgId, open, onOpenChange, onConnected }: { org
         account_username: data.displayNumber,
         account_avatar: null,
         account_type: "business",
-        access_token: accessToken,
+        access_token: null,
         refresh_token: null,
         token_expires_at: null,
         scopes: [],

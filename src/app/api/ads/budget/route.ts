@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { updateMetaAdSetBudget } from "@/lib/ads/metaAds";
 import type { Database } from "@/types/database";
 
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "This campaign hasn't been launched on Meta yet — nothing to update there" }, { status: 400 });
   }
 
-  const { data: accounts } = await supabase.from("social_accounts").select("*").eq("org_id", campaign.org_id).eq("platform", "meta_ads").eq("is_active", true);
+  const { data: accounts } = await createAdminClient().from("social_accounts").select("*").eq("org_id", campaign.org_id).eq("platform", "meta_ads").eq("is_active", true);
   const account = accounts?.[0];
   if (!account?.access_token) return Response.json({ error: "Meta isn't connected for this organization" }, { status: 400 });
 

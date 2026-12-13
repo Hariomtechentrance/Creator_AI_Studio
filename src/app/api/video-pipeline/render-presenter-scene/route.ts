@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { assetId, voiceId, orgId } = body;
-  const script = body.script?.trim();
+  const script = typeof body.script === "string" ? body.script.trim() : undefined;
   if (!assetId || !voiceId || !script) {
     return Response.json({ error: "assetId, voiceId, and script are required" }, { status: 400 });
   }

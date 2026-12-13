@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { searchMetaInterests } from "@/lib/ads/metaAds";
 
 export async function GET(request: NextRequest) {
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
   if (!membership) return Response.json({ error: "Not a member of this organization" }, { status: 403 });
 
-  const { data: accounts } = await supabase
+  const { data: accounts } = await createAdminClient()
     .from("social_accounts")
     .select("*")
     .eq("org_id", orgId)

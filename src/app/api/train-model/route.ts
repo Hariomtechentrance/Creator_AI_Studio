@@ -37,6 +37,13 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Sign in required" }, { status: 401 });
   }
 
+  // The admin client can read every user's training images, so only this
+  // user's own uploads (stored under `${userId}/…`) may be used.
+  const ownPaths = imagePaths.every((p) => typeof p === "string" && p.startsWith(`${user.id}/`) && !p.includes(".."));
+  if (!ownPaths || imagePaths.length > 50) {
+    return Response.json({ error: "Upload between 10 and 50 of your own images" }, { status: 400 });
+  }
+
   const admin = createAdminClient();
   const slug = slugify(name);
 

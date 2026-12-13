@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { listMetaAdAccounts, createMetaCampaign, createMetaAdSet, createMetaAd, type AdSetTargeting } from "@/lib/ads/metaAds";
 import { resolveBusinessLayer } from "@/lib/ads/audience";
 import { getCampaignWarnings } from "@/lib/ads/campaignChecks";
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
   const { data: membership } = await supabase.from("org_members").select("id").eq("org_id", orgId).eq("user_id", user.id).maybeSingle();
   if (!membership) return Response.json({ error: "Not a member of this organization" }, { status: 403 });
 
-  const { data: allAccounts } = await supabase.from("social_accounts").select("*").eq("org_id", orgId).eq("is_active", true);
+  const { data: allAccounts } = await createAdminClient().from("social_accounts").select("*").eq("org_id", orgId).eq("is_active", true);
   const adsAccount = (allAccounts ?? []).find((a) => a.platform === "meta_ads");
   const fbAccounts = (allAccounts ?? []).filter((a) => a.platform === "facebook");
   const pageAccount = fbAccounts.find((a) => a.is_default) ?? fbAccounts[0];

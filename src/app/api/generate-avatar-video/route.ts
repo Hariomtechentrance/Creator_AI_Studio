@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { avatarId, voiceId, orgId, previewOnly } = body;
-  const script = body.script?.trim();
+  const script = typeof body.script === "string" ? body.script.trim() : undefined;
   const idea = body.idea?.trim();
 
   // Preview mode: expand an idea into an editable script only — no HeyGen

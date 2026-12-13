@@ -44,7 +44,6 @@ const PLANS = [
     ],
     cta: "Upgrade to Apprentice",
     disabled: false,
-    priceId: process.env.NEXT_PUBLIC_STRIPE_APPRENTICE_PRICE_ID,
   },
   {
     id: "artisan",
@@ -66,7 +65,6 @@ const PLANS = [
     ],
     cta: "Upgrade to Artisan",
     disabled: false,
-    priceId: process.env.NEXT_PUBLIC_STRIPE_ARTISAN_PRICE_ID,
   },
   {
     id: "maestro",
@@ -89,7 +87,6 @@ const PLANS = [
     ],
     cta: "Upgrade to Maestro",
     disabled: false,
-    priceId: process.env.NEXT_PUBLIC_STRIPE_MAESTRO_PRICE_ID,
   },
 ];
 
@@ -179,18 +176,14 @@ export default function PricingPage() {
   const [loadingPack, setLoadingPack] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  const handleUpgrade = async (planId: string, priceId: string | undefined) => {
-    if (!priceId) {
-      setError("This plan isn't configured yet — add its Stripe price ID to .env.local");
-      return;
-    }
+  const handleUpgrade = async (planId: string) => {
     setLoadingPlan(planId);
     setError("");
     try {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ priceId }),
+        body: JSON.stringify({ planId }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -290,7 +283,7 @@ export default function PricingPage() {
 
               <button
                 disabled={plan.disabled || loadingPlan === plan.id}
-                onClick={() => handleUpgrade(plan.id, plan.priceId)}
+                onClick={() => handleUpgrade(plan.id)}
                 className={plan.disabled ? "btn-secondary w-full justify-center py-3 opacity-60 cursor-not-allowed" : plan.badge ? "btn-primary w-full justify-center py-3" : "btn-secondary w-full justify-center py-3"}
               >
                 {loadingPlan === plan.id ? <span className="spinner" /> : plan.cta}

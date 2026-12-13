@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { approveContentPost } from "@/lib/supabase/content";
 import { publishContentPost, applyPublishResults } from "@/lib/social/publish";
 
@@ -23,7 +24,7 @@ export async function POST(_request: NextRequest, ctx: RouteContext<"/api/conten
   const { error: approveError } = await approveContentPost(supabase, id, user.id);
   if (approveError) return Response.json({ error: approveError }, { status: 500 });
 
-  const { data: accounts } = await supabase.from("social_accounts").select("*").eq("org_id", post.org_id).eq("is_active", true);
+  const { data: accounts } = await createAdminClient().from("social_accounts").select("*").eq("org_id", post.org_id).eq("is_active", true);
   const results = await publishContentPost(post, accounts ?? []);
   await applyPublishResults(supabase, post.id, results);
 

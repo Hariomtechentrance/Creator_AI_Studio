@@ -19,13 +19,18 @@ export async function requireGbpAccount(accountId: string | null | undefined, ro
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, response: Response.json({ error: "Sign in required" }, { status: 401 }) };
 
-  const { data: account } = await supabase.from("social_accounts").select("*").eq("id", accountId).eq("platform", "google_business").maybeSingle();
-  if (!account || !account.org_id) return { ok: false, response: Response.json({ error: "Business Profile not found" }, { status: 404 }) };
-  if (!account.is_active) return { ok: false, response: Response.json({ error: "This Business Profile is disconnected. Reconnect it in Social Accounts." }, { status: 400 }) };
+  // Tokens aren't readable with the user's client (021_lock_social_tokens), so
+  // RLS finds the row and checks membership, and the admin client loads the token.
+  const { data: visible } = await supabase.from("social_accounts").select("id, org_id, is_active").eq("id", accountId).eq("platform", "google_business").maybeSingle();
+  if (!visible || !visible.org_id) return { ok: false, response: Response.json({ error: "Business Profile not found" }, { status: 404 }) };
+  if (!visible.is_active) return { ok: false, response: Response.json({ error: "This Business Profile is disconnected. Reconnect it in Social Accounts." }, { status: 400 }) };
 
-  const access = await requireOrgAccess(account.org_id, roles);
+  const access = await requireOrgAccess(visible.org_id, roles);
   if (!access.ok) return access;
-  return { ok: true, account, orgId: account.org_id, userId: access.userId, role: access.role, admin: createAdminClient() };
+  const admin = createAdminClient();
+  const { data: account } = await admin.from("social_accounts").select("*").eq("id", visible.id).maybeSingle();
+  if (!account) return { ok: false, response: Response.json({ error: "Business Profile not found" }, { status: 404 }) };
+  return { ok: true, account, orgId: visible.org_id, userId: access.userId, role: access.role, admin };
 }
 
 /** Uploaded files must be this business's own files in our public media bucket (Google fetches them by URL). */

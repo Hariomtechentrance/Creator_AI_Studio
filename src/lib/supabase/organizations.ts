@@ -21,8 +21,12 @@ export async function getUserOrgs(
     memberOrgs = data ?? [];
   }
 
+  // These rows reach the browser (org switcher, settings). The GA4 API secret
+  // is only used server-side (admin client), so expose just whether it's set.
   const byId = new Map<string, Organization>();
-  for (const org of [...(owned ?? []), ...memberOrgs]) byId.set(org.id, org);
+  for (const org of [...(owned ?? []), ...memberOrgs]) {
+    byId.set(org.id, { ...org, ga4_api_secret: org.ga4_api_secret ? "set" : null });
+  }
 
   return [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
 }

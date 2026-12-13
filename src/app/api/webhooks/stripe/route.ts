@@ -59,6 +59,8 @@ export async function POST(request: NextRequest) {
         const session = event.data.object;
         const userId = session.metadata?.userId;
         if (!userId) break;
+        // Delayed payment methods complete the session before the money arrives.
+        if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") break;
 
         // One-time credit pack (wallet recharge) — add to the existing balance.
         if (session.metadata?.kind === "credit_pack") {

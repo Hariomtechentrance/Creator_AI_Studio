@@ -1,5 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { checkAndIncrement, clientIp } from "@/lib/rateLimit";
+
+const AI_COST_PATH = /^\/api\/(ai\/|website\/understand|gbp\/(info\/suggest|posts\/compose|reviews\/draft)|ads\/(google\/)?create-from-prompt)/;
 
 export async function proxy(request: NextRequest) {
   // Skip auth when Supabase is not yet configured (allows UI preview)
@@ -28,6 +31,14 @@ export async function proxy(request: NextRequest) {
   );
 
   const { data: { user } } = await supabase.auth.getUser();
+
+  // AI text endpoints that don't charge credits would otherwise let any free
+  // account spend the Anthropic budget without limit.
+  if (request.method === "POST" && AI_COST_PATH.test(request.nextUrl.pathname)) {
+    const key = `ai:${user?.id ?? clientIp(request.headers)}`;
+    const { ok } = await checkAndIncrement(key, { max: 40, windowMs: 10 * 60_000 });
+    if (!ok) return NextResponse.json({ error: "You're going a bit fast. Wait a few minutes and try again." }, { status: 429 });
+  }
 
   const isAuthPage = request.nextUrl.pathname.startsWith("/auth");
   const isPublicPage =
