@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Header from "@/components/layout/Header";
 import PromptCampaignBuilder from "@/components/campaigns/PromptCampaignBuilder";
+import type { CampaignBrief } from "@/app/(dashboard)/campaigns/page";
 import { Megaphone, PenLine, Trash2, TrendingUp, Target, DollarSign, Rocket, Eye, MousePointerClick, IndianRupee, Percent, Users, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { createCampaignFromAdCopy, deleteCampaign } from "@/lib/supabase/campaigns";
@@ -20,7 +21,7 @@ const STATUS_COLOR: Record<string, string> = { draft: "#6b7280", active: "#10b98
 // this repo doesn't have wired.
 const LAUNCHABLE: Record<string, "google_ads" | "facebook"> = { "Google Ads": "google_ads", "Meta Ads": "facebook" };
 
-export default function CampaignsView({ orgId, userId, initialCampaigns }: { orgId: string | null; userId: string | null; initialCampaigns: Campaign[] }) {
+export default function CampaignsView({ orgId, userId, initialCampaigns, brief = null }: { orgId: string | null; userId: string | null; initialCampaigns: Campaign[]; brief?: CampaignBrief | null }) {
   const router = useRouter();
   const [campaigns, setCampaigns] = useState(initialCampaigns);
   const [platform, setPlatform] = useState(PLATFORMS[0]);
@@ -235,7 +236,7 @@ export default function CampaignsView({ orgId, userId, initialCampaigns }: { org
           </p>
         </div>
 
-        <PromptCampaignBuilder orgId={orgId} onBuilt={() => router.refresh()} />
+        <PromptCampaignBuilder key={brief?.prompt ?? "blank"} orgId={orgId} brief={brief} onBuilt={() => router.refresh()} />
 
         {/* Generator */}
         <div className="rounded-2xl p-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>

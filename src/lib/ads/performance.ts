@@ -1,18 +1,26 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAnthropicClient, CLAUDE_MODEL, isAnthropicConfigured } from "@/lib/ai/anthropic";
-import { getMetaAdDailyInsights, updateMetaAdStatus, updateMetaCampaignStatus, updateMetaAdSetBudget } from "@/lib/ads/metaAds";
+import { getMetaAdDailyInsights, getMetaCampaignInsights, getMetaDeliveryStatus, listActiveMetaAdIds, setMetaCampaignDelivery, updateMetaAdStatus, updateMetaCampaignStatus, updateMetaAdSetBudget } from "@/lib/ads/metaAds";
+import { switchOnWithRunWindow } from "@/lib/ads/runWindow";
 import { getGoogleCampaignDailyMetrics, setGoogleCampaignStatus, setGoogleCampaignBudget, isGoogleAdsConfigured } from "@/lib/ads/googleAds";
 import { getGoogleAccount, getFreshGoogleAccessToken } from "@/lib/google/tokens";
 import { isUnqualifiedLead } from "@/lib/leads/qualification";
 import { notifyOrgMembers } from "@/lib/supabase/notifications-server";
-import type { AdPlatform, AdRecommendation, AdRecommendationAction, Campaign, Database, Json } from "@/types/database";
+import { deliveryCheckIsMoot, deliveryRecommendations, type DeliveryCheckInput } from "@/lib/ads/delivery";
+import { AUTOPILOT_MAX_ACTIONS_PER_DAY, autopilotDecision, parseAutopilot } from "@/lib/ads/autopilot";
+import { evaluateDueOutcomes, loadLearnings, loadRecentDecisions } from "@/lib/ads/learningLoop";
+import type { AdPlatform, AdRecommendation, AdRecommendationAction, BrandLearning, Campaign, Database, Json } from "@/types/database";
 
 // The daily ad review:
-//   1. sync  — pull per-ad, per-day results from Meta and Google Ads into ad_insights_daily
-//   2. score — compare the last 7 days with the 7 before, against the campaign's target cost per lead
-//   3. rules — fixed checks that always run (money spent with no leads, CPL spikes, tracking gaps)
-//   4. AI    — Claude reads the same numbers and adds judgement the rules can't
-//   5. act   — recommendations wait for a person to approve; only then does anything change on Meta/Google
+//   1. sync     — pull per-ad, per-day results from Meta and Google Ads into ad_insights_daily
+//   2. outcomes — changes applied 8+ days ago are judged before/after and become learnings
+//   3. score    — compare the last 7 days with the 7 before, against the campaign's target cost per lead
+//   4. rules    — fixed checks that always run (money spent with no leads, CPL spikes, tracking gaps,
+//                 and whether each campaign is actually switched on and delivering)
+//   5. AI       — Claude reads the same numbers, the business's learnings and its own past
+//                 suggestions with their outcomes, and adds judgement the rules can't
+//   6. act      — recommendations wait for a person to approve; only autopilot (off by default,
+//                 rule findings only, see autopilot.ts) may apply a few safe ones by itself
 
 type Admin = SupabaseClient<Database>;
 
@@ -402,6 +410,7 @@ export function ruleRecommendations(summaries: CampaignSummary[]): Recommendatio
 
 // ─── 4. AI review ────────────────────────────────────────────────────────────
 
+// resume_campaign and launch_campaign come from the delivery checks and the weekly planner, not the AI review.
 const ACTIONS: AdRecommendationAction[] = ["pause_ad", "pause_campaign", "change_budget", "refresh_creative", "review_targeting", "fix_tracking", "other"];
 
 const REVIEW_SCHEMA = {
@@ -443,15 +452,37 @@ Rules for recommendations:
 - pause_ad is only for Meta ads. pause_campaign only when the whole campaign is clearly losing money.
 - change_budget: set new_daily_budget between 0.7x and 1.3x the current daily budget; otherwise set new_daily_budget to 0.
 - Judge lead quality by app_leads and qualified, not only platform-reported leads.
-- Never invent numbers. Don't repeat a rule finding.`;
+- Never invent numbers. Don't repeat a rule finding.
+
+You also get this business's memory:
+- "learnings": what its past campaigns and changes taught. Apply them; don't suggest something a learning says failed unless the numbers have clearly changed, and say why.
+- "recent_decisions": your recent suggestions, what the person decided, and how applied ones turned out ("outcome_verdict"). Don't re-suggest something dismissed in the last 14 days. If a change made things worse, consider undoing it.`;
+
+export interface ReviewMemory {
+  learnings: Pick<BrandLearning, "topic" | "statement" | "confidence">[];
+  decisions: Awaited<ReturnType<typeof loadRecentDecisions>>;
+}
 
 export async function aiPerformanceReview(
   summaries: CampaignSummary[],
   rules: RecommendationDraft[],
   context: { businessName: string; industry: string | null; primaryGoal: string | null },
+  memory: ReviewMemory = { learnings: [], decisions: [] },
 ): Promise<{ summary: string; recommendations: RecommendationDraft[]; model: string; provider: string }> {
   const input = {
     business: context,
+    learnings: memory.learnings.map((l) => ({ topic: l.topic, lesson: l.statement, confidence: l.confidence })),
+    recent_decisions: memory.decisions.map((d) => ({
+      campaign_id: d.campaign_id,
+      action: d.action,
+      target: d.target_name,
+      suggestion: d.title,
+      decision: d.status,
+      by: d.decided_via,
+      decided_on: d.decided_at?.slice(0, 10) ?? null,
+      outcome_verdict: d.outcome_verdict,
+      outcome: d.outcome_summary,
+    })),
     campaigns: summaries.map((s) => ({
       campaign_id: s.campaignId,
       name: s.name,
@@ -523,14 +554,64 @@ export interface ReviewResult {
   newRecommendations: number;
   summary: string | null;
   aiError?: string;
+  /** Applied changes judged 7 days on, this run. */
+  outcomesChecked: number;
+  /** Learnings recorded from those outcomes. */
+  learned: number;
+  /** Changes autopilot applied by itself, this run. */
+  autopilotApplied: number;
 }
+
+/** Live on/off state of each Meta campaign, so a campaign that's built but never running gets flagged. */
+async function deliveryChecks(admin: Admin, orgId: string, summaries: CampaignSummary[]): Promise<RecommendationDraft[]> {
+  const metaSummaries = summaries.filter((s) => s.platform === "meta");
+  if (metaSummaries.length === 0) return [];
+  const { data: accounts } = await admin.from("social_accounts").select("access_token").eq("org_id", orgId).eq("platform", "meta_ads").eq("is_active", true).limit(1);
+  const token = accounts?.[0]?.access_token;
+  if (!token) return [];
+
+  const campaigns = await launchedCampaigns(admin, orgId);
+  const now = new Date();
+  const toCheck = metaSummaries
+    .map((s) => ({ s, campaign: campaigns.find((c) => c.id === s.campaignId) }))
+    .filter((x): x is { s: CampaignSummary; campaign: Campaign } => !!x.campaign && !!perf(x.campaign).campaign_id && !deliveryCheckIsMoot(x.campaign, x.s, now));
+
+  const items: DeliveryCheckInput[] = [];
+  // A few at a time: one-by-one is slow for a business with many campaigns, all at once trips Meta's rate limit.
+  for (let i = 0; i < toCheck.length; i += 4) {
+    const batch = await Promise.all(
+      toCheck.slice(i, i + 4).map(async ({ s, campaign }): Promise<DeliveryCheckInput | null> => {
+        const p = perf(campaign);
+        try {
+          const status = await getMetaDeliveryStatus(token, { campaignId: p.campaign_id as string, adSetId: p.ad_set_id, adId: p.ad_id });
+          const recent = s.last7.spend + s.prev7.spend;
+          // Only ask Meta for lifetime spend when the last 14 days show none: "never ran" vs "ran, then paused".
+          const lifetimeSpend = recent > 0 ? recent : (await getMetaCampaignInsights(token, p.campaign_id as string)).spend;
+          return { summary: s, status, lifetimeSpend, createdAt: campaign.created_at, now };
+        } catch {
+          return null; // Deleted on Meta or the connection lapsed: the sync step already reports that.
+        }
+      }),
+    );
+    items.push(...batch.filter((x): x is DeliveryCheckInput => !!x));
+  }
+  return deliveryRecommendations(items);
+}
+
+const recKey = (campaignId: string | null, action: string, target: string | null) => `${campaignId}|${action}|${target ?? ""}`;
+// Actions added by migration 023. On a database without it they're saved as "other" so the review still runs.
+const ACTIONS_FROM_023 = new Set<AdRecommendationAction>(["resume_campaign", "launch_campaign"]);
 
 export async function runOrgPerformanceReview(admin: Admin, orgId: string): Promise<ReviewResult> {
   const sync = await syncOrgAdInsights(admin, orgId);
+  const outcomes = await evaluateDueOutcomes(admin, orgId).catch(() => ({ checked: 0, learned: 0 }));
   const summaries = await buildPerformanceSummaries(admin, orgId);
-  if (summaries.length === 0) return { campaigns: 0, synced: sync.rows, syncErrors: sync.errors, newRecommendations: 0, summary: null };
+  const base = { synced: sync.rows, syncErrors: sync.errors, outcomesChecked: outcomes.checked, learned: outcomes.learned };
+  if (summaries.length === 0) return { ...base, campaigns: 0, newRecommendations: 0, summary: null, autopilotApplied: 0 };
 
-  const rules = ruleRecommendations(summaries);
+  const rules = [...ruleRecommendations(summaries), ...(await deliveryChecks(admin, orgId, summaries))];
+  const [learnings, decisions] = await Promise.all([loadLearnings(admin, orgId, 25), loadRecentDecisions(admin, orgId)]);
+
   let ai: Awaited<ReturnType<typeof aiPerformanceReview>> | null = null;
   let aiError: string | undefined;
   const totalSpend = summaries.reduce((sum, s) => sum + s.last7.spend, 0);
@@ -538,30 +619,35 @@ export async function runOrgPerformanceReview(admin: Admin, orgId: string): Prom
     const { data: org } = await admin.from("organizations").select("name, industry").eq("id", orgId).single();
     const { data: brand } = await admin.from("brand_profiles").select("primary_goal").eq("org_id", orgId).maybeSingle();
     try {
-      ai = await aiPerformanceReview(summaries, rules, { businessName: org?.name ?? "", industry: org?.industry ?? null, primaryGoal: brand?.primary_goal ?? null });
+      ai = await aiPerformanceReview(summaries, rules, { businessName: org?.name ?? "", industry: org?.industry ?? null, primaryGoal: brand?.primary_goal ?? null }, { learnings, decisions });
     } catch (err) {
       aiError = err instanceof Error ? err.message : "AI review failed";
     }
   }
 
-  // Skip anything already waiting for a decision, so a daily run doesn't pile up duplicates.
-  const { data: pending } = await admin.from("ad_recommendations").select("campaign_id, action, target_external_id").eq("org_id", orgId).eq("status", "pending");
-  const key = (c: string | null, a: string, t: string | null) => `${c}|${a}|${t ?? ""}`;
-  const seen = new Set((pending ?? []).map((p) => key(p.campaign_id, p.action, p.target_external_id)));
+  // Skip anything already waiting for a decision or dismissed in the last 14 days:
+  // a daily run shouldn't pile up duplicates or keep re-asking what was turned down.
+  const dismissedSince = new Date(Date.now() - 14 * 86_400_000).toISOString();
+  const [{ data: pending }, { data: dismissed }] = await Promise.all([
+    admin.from("ad_recommendations").select("campaign_id, action, target_external_id").eq("org_id", orgId).eq("status", "pending"),
+    admin.from("ad_recommendations").select("campaign_id, action, target_external_id").eq("org_id", orgId).eq("status", "dismissed").gte("decided_at", dismissedSince),
+  ]);
+  const seen = new Set([...(pending ?? []), ...(dismissed ?? [])].map((p) => recKey(p.campaign_id, p.action, p.target_external_id)));
   const drafts = [...rules, ...(ai?.recommendations ?? [])].filter((r) => {
-    const k = key(r.campaignId, r.action, r.targetExternalId);
+    const k = recKey(r.campaignId, r.action, r.targetExternalId);
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
 
+  let inserted: AdRecommendation[] = [];
   if (drafts.length) {
-    await admin.from("ad_recommendations").insert(
+    const rows = (legacy: boolean) =>
       drafts.map((r) => ({
         org_id: orgId,
         campaign_id: r.campaignId,
         platform: r.platform,
-        action: r.action,
+        action: legacy && ACTIONS_FROM_023.has(r.action) ? ("other" as const) : r.action,
         target_external_id: r.targetExternalId,
         target_name: r.targetName,
         severity: r.severity,
@@ -570,9 +656,15 @@ export async function runOrgPerformanceReview(admin: Admin, orgId: string): Prom
         params: r.params as Json,
         source: r.source,
         analysis_date: istDate(0),
-      })),
-    );
+      }));
+    let { data, error } = await admin.from("ad_recommendations").insert(rows(false)).select("*");
+    if (error?.code === "23514") ({ data, error } = await admin.from("ad_recommendations").insert(rows(true)).select("*"));
+    if (error) throw new Error(`Couldn't save the review's suggestions: ${error.message}`);
+    inserted = data ?? [];
   }
+
+  const autopiloted = await runAutopilot(admin, orgId, inserted, summaries);
+  const autopilotedIds = new Set(autopiloted.map((r) => r.id));
 
   const summaryText = ai?.summary || (totalSpend === 0 ? "No ad spend in the last 7 days, so there's nothing to judge yet." : null);
   await admin.from("ai_reports").insert({
@@ -587,7 +679,7 @@ export async function runOrgPerformanceReview(admin: Admin, orgId: string): Prom
     generated_by: ai ? `${ai.provider}:${ai.model}` : "rules",
   });
 
-  const urgent = drafts.filter((d) => d.severity !== "info");
+  const urgent = inserted.filter((d) => d.severity !== "info" && !autopilotedIds.has(d.id));
   if (urgent.length) {
     await notifyOrgMembers(orgId, {
       type: "ai_warning",
@@ -596,15 +688,99 @@ export async function runOrgPerformanceReview(admin: Admin, orgId: string): Prom
       data: { link: "/performance" } as Json,
     });
   }
+  if (autopiloted.length) {
+    await notifyOrgMembers(orgId, {
+      type: "ai_warning",
+      title: `Autopilot made ${autopiloted.length} change${autopiloted.length === 1 ? "" : "s"} to your ads`,
+      body: autopiloted.map((r) => r.result ?? r.title).join(" "),
+      data: { link: "/performance" } as Json,
+    });
+  }
 
-  return { campaigns: summaries.length, synced: sync.rows, syncErrors: sync.errors, newRecommendations: drafts.length, summary: summaryText, aiError };
+  return { ...base, campaigns: summaries.length, newRecommendations: drafts.length, summary: summaryText, aiError, autopilotApplied: autopiloted.length };
 }
 
-// ─── 5. Act ──────────────────────────────────────────────────────────────────
+/** Applies the rule findings autopilot is allowed to (see autopilot.ts). Off unless the business switched it on. */
+async function runAutopilot(admin: Admin, orgId: string, inserted: AdRecommendation[], summaries: CampaignSummary[]): Promise<AdRecommendation[]> {
+  if (inserted.length === 0) return [];
+  const { data: org, error } = await admin.from("organizations").select("autopilot").eq("id", orgId).single();
+  if (error) return []; // No autopilot column before migration 023: treat as off.
+  const settings = parseAutopilot(org?.autopilot);
+  if (!settings.enabled) return [];
+
+  const [{ count: doneToday }, { data: budgetChanges }, { data: pausedAds }, campaigns, { data: metaAccounts }] = await Promise.all([
+    admin.from("ad_recommendations").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("decided_via", "autopilot").gte("decided_at", `${istDate(0)}T00:00:00+05:30`),
+    admin.from("ad_recommendations").select("campaign_id, decided_at").eq("org_id", orgId).eq("action", "change_budget").eq("status", "applied").order("decided_at", { ascending: false }).limit(50),
+    admin.from("ad_recommendations").select("target_external_id").eq("org_id", orgId).eq("action", "pause_ad").eq("status", "applied"),
+    launchedCampaigns(admin, orgId),
+    admin.from("social_accounts").select("access_token").eq("org_id", orgId).eq("platform", "meta_ads").eq("is_active", true).limit(1),
+  ]);
+  let left = AUTOPILOT_MAX_ACTIONS_PER_DAY - (doneToday ?? 0);
+  const now = new Date();
+  const applied: AdRecommendation[] = [];
+  const stoppedAdIds = new Set((pausedAds ?? []).map((r) => r.target_external_id).filter((id): id is string => !!id));
+  const metaToken = metaAccounts?.[0]?.access_token ?? null;
+
+  for (const rec of inserted) {
+    if (left <= 0) break;
+    const draft: RecommendationDraft = {
+      campaignId: rec.campaign_id ?? "",
+      platform: rec.platform,
+      action: rec.action,
+      targetExternalId: rec.target_external_id,
+      targetName: rec.target_name,
+      severity: rec.severity,
+      title: rec.title,
+      detail: rec.detail,
+      params: (rec.params ?? {}) as Record<string, unknown>,
+      source: rec.source,
+    };
+    const decision = autopilotDecision(draft, {
+      settings,
+      summary: summaries.find((s) => s.campaignId === rec.campaign_id),
+      lastBudgetChangeAt: budgetChanges?.find((b) => b.campaign_id === rec.campaign_id)?.decided_at ?? null,
+      now,
+      stoppedAdIds,
+    });
+    if (!decision.apply) continue;
+
+    // Last week's spend can be stale (an ad paused by hand since), so ask Meta which ads are live right now.
+    // If that can't be confirmed, leave it for a person.
+    if (rec.action === "pause_ad") {
+      const campaign = campaigns.find((c) => c.id === rec.campaign_id);
+      const metaCampaignId = campaign ? perf(campaign).campaign_id : null;
+      if (!metaToken || !metaCampaignId) continue;
+      const live = await listActiveMetaAdIds(metaToken, metaCampaignId).catch(() => null);
+      if (!live || !live.some((id) => id !== rec.target_external_id && !stoppedAdIds.has(id))) continue;
+    }
+
+    // Claimed exactly like a person's click, so it can't also be approved by hand.
+    const { data: claimed } = await admin
+      .from("ad_recommendations")
+      .update({ status: "applied", decided_via: "autopilot", decided_at: now.toISOString() })
+      .eq("id", rec.id)
+      .eq("status", "pending")
+      .select("id");
+    if (!claimed?.length) continue;
+    left -= 1;
+    try {
+      const result = `Autopilot: ${await applyRecommendation(admin, rec)}`;
+      await admin.from("ad_recommendations").update({ result }).eq("id", rec.id);
+      applied.push({ ...rec, status: "applied", decided_via: "autopilot", result });
+      if (rec.action === "pause_ad" && rec.target_external_id) stoppedAdIds.add(rec.target_external_id);
+    } catch (err) {
+      await admin.from("ad_recommendations").update({ status: "failed", result: `Autopilot couldn't apply it: ${err instanceof Error ? err.message : "unknown error"}` }).eq("id", rec.id);
+    }
+  }
+  return applied;
+}
+
+// ─── 7. Act ──────────────────────────────────────────────────────────────────
 
 /** Carries out an approved recommendation on the ad platform. Returns a human-readable result. */
 export async function applyRecommendation(admin: Admin, rec: AdRecommendation): Promise<string> {
-  if (!["pause_ad", "pause_campaign", "change_budget"].includes(rec.action)) return "Marked as done.";
+  if (rec.action === "launch_campaign") throw new Error("Open the campaign builder from this suggestion to build it. Nothing is launched without you.");
+  if (!["pause_ad", "pause_campaign", "change_budget", "resume_campaign"].includes(rec.action)) return "Marked as done.";
   if (!rec.campaign_id) throw new Error("This recommendation isn't linked to a campaign");
 
   const { data: campaign } = await admin.from("campaigns").select("*").eq("id", rec.campaign_id).single();
@@ -617,6 +793,16 @@ export async function applyRecommendation(admin: Admin, rec: AdRecommendation): 
     const token = accounts?.[0]?.access_token;
     if (!token) throw new Error("Meta isn't connected");
 
+    if (rec.action === "resume_campaign") {
+      if (!p.campaign_id) throw new Error("Missing the Meta campaign id");
+      const keepAdPaused = await adWasPausedOnPurpose(admin, rec.org_id, p.ad_id);
+      const metaCampaignId = p.campaign_id;
+      const endsAt = await switchOnWithRunWindow(admin, token, campaign, () =>
+        setMetaCampaignDelivery(token, { campaignId: metaCampaignId, adSetId: p.ad_set_id, adId: p.ad_id }, "ACTIVE", { keepAdPaused }),
+      );
+      await admin.from("campaigns").update({ status: "active" }).eq("id", campaign.id);
+      return `Switched on "${campaign.name}" on Meta (campaign, ad set${keepAdPaused ? "" : " and ad"})${endsAt ? `; it stops by itself on ${endsAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })}` : ""}.`;
+    }
     if (rec.action === "pause_ad") {
       if (!rec.target_external_id) throw new Error("No ad to pause");
       await updateMetaAdStatus(token, rec.target_external_id, "PAUSED");
@@ -639,10 +825,11 @@ export async function applyRecommendation(admin: Admin, rec: AdRecommendation): 
   const token = await getFreshGoogleAccessToken(admin, account);
   if (!p.customer_id) throw new Error("Missing Google Ads account for this campaign");
 
-  if (rec.action === "pause_campaign") {
-    await setGoogleCampaignStatus(token, p.customer_id, p.campaign_resource as string, "PAUSED");
-    await admin.from("campaigns").update({ status: "paused" }).eq("id", campaign.id);
-    return `Paused campaign "${campaign.name}" on Google Ads.`;
+  if (rec.action === "pause_campaign" || rec.action === "resume_campaign") {
+    const on = rec.action === "resume_campaign";
+    await setGoogleCampaignStatus(token, p.customer_id, p.campaign_resource as string, on ? "ENABLED" : "PAUSED");
+    await admin.from("campaigns").update({ status: on ? "active" : "paused" }).eq("id", campaign.id);
+    return `${on ? "Switched on" : "Paused"} campaign "${campaign.name}" on Google Ads.`;
   }
   if (rec.action === "change_budget") {
     const budget = Number(params.new_daily_budget);
@@ -652,4 +839,11 @@ export async function applyRecommendation(admin: Admin, rec: AdRecommendation): 
     return `Daily budget set to ${budget} on Google Ads.`;
   }
   throw new Error("Google Ads ad groups can't be paused from here yet — do it in Google Ads");
+}
+
+/** True if an approved "pause this ad" stopped this ad: switching the campaign back on must not undo that. */
+export async function adWasPausedOnPurpose(admin: Admin, orgId: string, adId: string | null | undefined): Promise<boolean> {
+  if (!adId) return false;
+  const { data } = await admin.from("ad_recommendations").select("id").eq("org_id", orgId).eq("action", "pause_ad").eq("status", "applied").eq("target_external_id", adId).limit(1);
+  return !!data?.length;
 }

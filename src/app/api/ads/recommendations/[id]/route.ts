@@ -29,6 +29,10 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/ads/rec
   if (!access.ok) return access.response;
   const admin = createAdminClient();
   if (rec.status !== "pending") return Response.json({ error: `Already ${rec.status}` }, { status: 409 });
+  // A proposed new campaign is built in the campaign builder (which marks this applied), never from here.
+  if (rec.action === "launch_campaign" && body.decision === "apply") {
+    return Response.json({ error: "Use “Build this campaign” to open the builder with this brief" }, { status: 400 });
+  }
 
   // Claim it first so a double click can't apply the same change twice.
   const { data: claimed } = await admin

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireOrgAccess, MARKETING_ROLES } from "@/lib/supabase/orgAccess";
 import { buildGoogleSearchCampaign } from "@/lib/ads/googleCampaignBuilder";
 import { listMetaAdAccounts, createMetaCampaign } from "@/lib/ads/metaAds";
 import type { Database } from "@/types/database";
@@ -24,6 +25,9 @@ export async function POST(request: NextRequest) {
 
   const { data: campaign } = await supabase.from("campaigns").select("*").eq("id", campaignId).single();
   if (!campaign) return Response.json({ error: "Campaign not found" }, { status: 404 });
+  // Reading the campaign only needs membership; changing or spending on it needs a marketing role.
+  const access = await requireOrgAccess(campaign.org_id, MARKETING_ROLES);
+  if (!access.ok) return access.response;
 
   // Ad-account-level calls need the user-level "meta_ads" token (has
   // ads_management) — the "facebook" row only holds a Page token, which

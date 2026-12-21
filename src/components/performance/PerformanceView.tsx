@@ -4,7 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Header from "@/components/layout/Header";
-import { Activity, Check, X, AlertTriangle, XCircle, Info, PenLine, Pencil, RefreshCw, Rocket } from "lucide-react";
+import { Activity, Check, X, AlertTriangle, XCircle, Info, PenLine, Pencil, RefreshCw, Rocket, ListChecks } from "lucide-react";
+import LearningsPanel from "@/components/performance/LearningsPanel";
+import AutopilotPanel from "@/components/performance/AutopilotPanel";
 import { useSessionStore } from "@/store/useSessionStore";
 import type { AdRecommendation } from "@/types/database";
 import type { CampaignSummary, Window } from "@/lib/ads/performance";
@@ -21,14 +23,16 @@ const SEVERITY: Record<AdRecommendation["severity"], { color: string; bg: string
 
 /** What clicking Approve will actually do — said plainly before anyone clicks. */
 function approveLabel(rec: AdRecommendation): string {
-  const params = (rec.params ?? {}) as { newDailyBudget?: number };
+  const params = (rec.params ?? {}) as { new_daily_budget?: number };
   switch (rec.action) {
+    case "resume_campaign":
+      return "Approve: switch it on";
     case "pause_ad":
       return rec.platform === "meta" ? "Approve: pause this ad" : "Approve";
     case "pause_campaign":
       return "Approve: pause campaign";
     case "change_budget":
-      return params.newDailyBudget ? `Approve: set budget to ${money(params.newDailyBudget)}/day` : "Approve budget change";
+      return params.new_daily_budget ? `Approve: set budget to ${money(params.new_daily_budget)}/day` : "Approve budget change";
     default:
       return "Mark as done";
   }
@@ -93,6 +97,25 @@ function TargetCplEditor({ orgId, summary, onSaved }: { orgId: string; summary: 
   );
 }
 
+const VERDICT: Record<NonNullable<AdRecommendation["outcome_verdict"]>, { label: string; color: string }> = {
+  improved: { label: "Helped", color: "#0e9f6e" },
+  worse: { label: "Made it worse", color: "#d9363e" },
+  no_change: { label: "No clear change", color: "#6b7280" },
+  too_little_data: { label: "Too little data", color: "#6b7280" },
+};
+
+/**
+ * Where a proposed campaign gets built. Meta proposals open the prompt builder with the brief in the URL,
+ * and the builder marks the suggestion done. Google Search has its own builder, so it goes there instead.
+ */
+function buildLink(rec: AdRecommendation): { href: string; label: string } {
+  const p = (rec.params ?? {}) as { prompt?: string; phase_key?: string | null; channel?: string };
+  if (p.channel === "google_search" || rec.platform === "google") return { href: "/ad-campaign", label: "Open Google Search builder" };
+  const q = new URLSearchParams({ prompt: p.prompt ?? rec.title, rec: rec.id });
+  if (p.phase_key) q.set("phase", p.phase_key);
+  return { href: `/campaigns?${q.toString()}`, label: "Build this campaign" };
+}
+
 function RecommendationCard({ rec, canDecide, onDecided }: { rec: AdRecommendation; canDecide: boolean; onDecided: (r: AdRecommendation) => void }) {
   const [busy, setBusy] = useState<"apply" | "dismiss" | null>(null);
   const [error, setError] = useState("");
@@ -132,12 +155,25 @@ function RecommendationCard({ rec, canDecide, onDecided }: { rec: AdRecommendati
         </div>
       </div>
       <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>{rec.detail}</p>
+      {rec.action === "launch_campaign" && (() => {
+        const p = (rec.params ?? {}) as { daily_budget?: number; duration_days?: number; target_cpl?: number | null; prompt?: string };
+        return (
+          <div className="text-[11px] space-y-1" style={muted}>
+            <p>{money(p.daily_budget)}/day for {p.duration_days ?? "?"} days{p.target_cpl ? ` · judge it at ${money(p.target_cpl)} per qualified lead` : ""}</p>
+            {p.prompt && <p className="italic">&ldquo;{p.prompt.slice(0, 220)}{p.prompt.length > 220 ? "…" : ""}&rdquo;</p>}
+          </div>
+        );
+      })()}
       {error && <p className="text-xs text-red-400">{error}</p>}
       {canDecide && (
         <div className="flex gap-2 pt-1">
+          {rec.action === "launch_campaign" ? (
+            <Link href={buildLink(rec).href} className="btn-primary px-3 py-1.5 text-xs"><Rocket size={12} /> {buildLink(rec).label}</Link>
+          ) : (
           <button onClick={() => decide("apply")} disabled={!!busy} className="btn-primary px-3 py-1.5 text-xs">
             {busy === "apply" ? <span className="spinner" /> : <><Check size={12} /> {approveLabel(rec)}</>}
           </button>
+          )}
           <button onClick={() => decide("dismiss")} disabled={!!busy} className="btn-secondary px-3 py-1.5 text-xs">
             {busy === "dismiss" ? <span className="spinner" /> : "Dismiss"}
           </button>
@@ -148,10 +184,11 @@ function RecommendationCard({ rec, canDecide, onDecided }: { rec: AdRecommendati
 }
 
 export default function PerformanceView(props: PerformancePageData) {
-  const { orgId, latestReview, lastSyncedDate, setupError } = props;
+  const { orgId, latestReview, lastSyncedDate, setupError, learnings, autopilot, hasPlan, learningLoopReady } = props;
   const router = useRouter();
   const role = useSessionStore((s) => s.role);
   const canDecide = role === "owner" || role === "admin" || role === "manager" || role === "marketing";
+  const canAdmin = role === "owner" || role === "admin";
 
   const [summaries, setSummaries] = useState(props.summaries);
   const [recs, setRecs] = useState(props.recommendations);
@@ -165,6 +202,26 @@ export default function PerformanceView(props: PerformancePageData) {
   const [running, setRunning] = useState(false);
   const [runMessage, setRunMessage] = useState("");
   const [runError, setRunError] = useState("");
+  const [planning, setPlanning] = useState(false);
+
+  const planNext = async () => {
+    if (!orgId) return;
+    setPlanning(true);
+    setRunMessage("");
+    setRunError("");
+    try {
+      const res = await fetch("/api/ads/next-steps", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orgId }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't plan the next step");
+      if (data.reason) setRunError(data.reason);
+      else setRunMessage(data.created ? `${data.created} campaign${data.created === 1 ? "" : "s"} proposed below. ${data.summary ?? ""}` : data.summary || "Nothing new to launch yet.");
+      router.refresh();
+    } catch (err) {
+      setRunError(err instanceof Error ? err.message : "Couldn't plan the next step");
+    } finally {
+      setPlanning(false);
+    }
+  };
 
   const pending = recs.filter((r) => r.status === "pending");
   const decided = recs.filter((r) => r.status !== "pending").slice(0, 15);
@@ -187,6 +244,8 @@ export default function PerformanceView(props: PerformancePageData) {
       const parts = [
         data.campaigns ? `Reviewed ${data.campaigns} campaign${data.campaigns === 1 ? "" : "s"}` : "No launched campaigns to review",
         data.newRecommendations ? `${data.newRecommendations} new suggestion${data.newRecommendations === 1 ? "" : "s"}` : "no new suggestions",
+        ...(data.outcomesChecked ? [`${data.outcomesChecked} earlier change${data.outcomesChecked === 1 ? "" : "s"} judged, ${data.learned} lesson${data.learned === 1 ? "" : "s"} recorded`] : []),
+        ...(data.autopilotApplied ? [`autopilot made ${data.autopilotApplied} change${data.autopilotApplied === 1 ? "" : "s"}`] : []),
       ];
       setRunMessage(parts.join(" · "));
       if (data.syncErrors?.length) setRunError(`Some results couldn't be fetched: ${data.syncErrors.join("; ")}`);
@@ -227,12 +286,27 @@ export default function PerformanceView(props: PerformancePageData) {
             </p>
           </div>
           {canDecide && (
-            <button onClick={runReview} disabled={running} className="btn-primary px-4 py-2.5 text-sm">
-              {running ? <><span className="spinner" /> Reviewing…</> : <><RefreshCw size={14} /> Review now</>}
-            </button>
+            <div className="flex gap-2 flex-wrap">
+              <button
+                onClick={planNext}
+                disabled={planning || !hasPlan}
+                className="btn-secondary px-4 py-2.5 text-sm"
+                title={hasPlan ? "Reads the plan, every campaign's results and the lessons, and proposes what to launch next" : "Create a marketing plan on the AI Insights page first"}
+              >
+                {planning ? <><span className="spinner" /> Planning…</> : <><ListChecks size={14} /> Plan next step</>}
+              </button>
+              <button onClick={runReview} disabled={running} className="btn-primary px-4 py-2.5 text-sm">
+                {running ? <><span className="spinner" /> Reviewing…</> : <><RefreshCw size={14} /> Review now</>}
+              </button>
+            </div>
           )}
         </div>
         {runMessage && <p className="text-sm" style={{ color: "#0e9f6e" }}>{runMessage}</p>}
+        {!hasPlan && learningLoopReady && (
+          <p className="text-xs" style={muted}>
+            No marketing plan yet. <Link href="/ai-insights" className="underline underline-offset-2">Create one on AI Insights</Link> so campaigns are built from a strategy and the planner can propose what to launch next.
+          </p>
+        )}
         {runError && <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(245,158,11,0.08)", color: "#a8640c" }}>{runError}</p>}
 
         {summaries.length === 0 ? (
@@ -330,6 +404,8 @@ export default function PerformanceView(props: PerformancePageData) {
           </div>
         )}
 
+        {orgId && <LearningsPanel orgId={orgId} initial={learnings} canEdit={canDecide} ready={learningLoopReady} />}
+
         {decided.length > 0 && (
           <div className="rounded-2xl p-4" style={card}>
             <p className="text-sm font-bold text-white mb-3">Recent decisions</p>
@@ -339,15 +415,25 @@ export default function PerformanceView(props: PerformancePageData) {
                   <div>
                     <p className="text-xs text-white">{r.title}</p>
                     {r.result && <p className="text-[11px]" style={{ color: r.status === "failed" ? "#d9363e" : "var(--text-muted)" }}>{r.result}</p>}
+                    {r.outcome_verdict ? (
+                      <p className="text-[11px] mt-0.5">
+                        <span className="font-semibold" style={{ color: VERDICT[r.outcome_verdict].color }}>A week later: {VERDICT[r.outcome_verdict].label}.</span>{" "}
+                        <span style={muted}>{(r.outcome as { summary?: string } | null)?.summary ?? ""}</span>
+                      </p>
+                    ) : r.status === "applied" && r.action !== "launch_campaign" ? (
+                      <p className="text-[11px] mt-0.5" style={muted}>Its result is checked 7 days after it was applied.</p>
+                    ) : null}
                   </div>
                   <span className={`badge text-[10px] shrink-0 ${r.status === "applied" ? "badge-green" : r.status === "failed" ? "" : "badge-purple"}`} style={r.status === "failed" ? { color: "#d9363e", border: "1px solid rgba(239,68,68,0.3)" } : undefined}>
-                    {r.status === "applied" ? "Applied" : r.status === "failed" ? "Failed" : "Dismissed"}
+                    {r.status === "applied" ? (r.decided_via === "autopilot" ? "Autopilot" : "Applied") : r.status === "failed" ? "Failed" : "Dismissed"}
                   </span>
                 </div>
               ))}
             </div>
           </div>
         )}
+
+        {orgId && <AutopilotPanel orgId={orgId} initial={autopilot} canEdit={canAdmin} ready={learningLoopReady} />}
       </div>
     </div>
   );

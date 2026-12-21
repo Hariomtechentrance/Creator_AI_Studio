@@ -113,10 +113,12 @@ export interface Database {
           google_ads_customer_id: string | null;
           google_ads_conversion_action: string | null;
           google_ads_conversion_send_to: string | null;
+          autopilot: Json;
           created_at: string;
           updated_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["organizations"]["Row"], "id" | "created_at" | "updated_at" | "plan_tier" | "onboarding_completed" | "white_label_enabled" | "white_label_name" | "gtm_container_id" | "ga4_measurement_id" | "ga4_api_secret" | "meta_pixel_id" | "google_ads_customer_id" | "google_ads_conversion_action" | "google_ads_conversion_send_to"> & {
+        Insert: Omit<Database["public"]["Tables"]["organizations"]["Row"], "id" | "created_at" | "updated_at" | "plan_tier" | "onboarding_completed" | "white_label_enabled" | "white_label_name" | "gtm_container_id" | "ga4_measurement_id" | "ga4_api_secret" | "meta_pixel_id" | "google_ads_customer_id" | "google_ads_conversion_action" | "google_ads_conversion_send_to" | "autopilot"> & {
+          autopilot?: Json;
           plan_tier?: OrgPlan;
           onboarding_completed?: boolean;
           white_label_enabled?: boolean;
@@ -602,16 +604,70 @@ export interface Database {
           analysis_date: string;
           decided_by: string | null;
           decided_at: string | null;
+          decided_via: "person" | "autopilot";
+          outcome: Json | null;
+          outcome_verdict: OutcomeVerdict | null;
+          outcome_checked_at: string | null;
           created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["ad_recommendations"]["Row"], "id" | "created_at" | "status" | "result" | "decided_by" | "decided_at" | "analysis_date"> & {
+        Insert: Omit<Database["public"]["Tables"]["ad_recommendations"]["Row"], "id" | "created_at" | "status" | "result" | "decided_by" | "decided_at" | "decided_via" | "analysis_date" | "outcome" | "outcome_verdict" | "outcome_checked_at"> & {
           status?: "pending" | "applied" | "dismissed" | "failed";
           result?: string | null;
           analysis_date?: string;
           decided_by?: string | null;
           decided_at?: string | null;
+          decided_via?: "person" | "autopilot";
+          outcome?: Json | null;
+          outcome_verdict?: OutcomeVerdict | null;
+          outcome_checked_at?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["ad_recommendations"]["Row"]>;
+        Relationships: [];
+      };
+      brand_learnings: {
+        Row: {
+          id: string;
+          org_id: string;
+          campaign_id: string | null;
+          recommendation_id: string | null;
+          topic: LearningTopic;
+          statement: string;
+          evidence: Json;
+          confidence: "low" | "medium" | "high";
+          source: "outcome" | "campaign_result" | "person";
+          status: "active" | "retired";
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          org_id: string;
+          campaign_id?: string | null;
+          recommendation_id?: string | null;
+          topic: LearningTopic;
+          statement: string;
+          evidence?: Json;
+          confidence?: "low" | "medium" | "high";
+          source: "outcome" | "campaign_result" | "person";
+          status?: "active" | "retired";
+          created_by?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["brand_learnings"]["Row"]>;
+        Relationships: [];
+      };
+      marketing_plans: {
+        Row: {
+          id: string;
+          org_id: string;
+          status: "active" | "archived";
+          plan: Json;
+          generated_by: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: { org_id: string; plan: Json; status?: "active" | "archived"; generated_by?: string | null; created_by?: string | null };
+        Update: Partial<Database["public"]["Tables"]["marketing_plans"]["Row"]>;
         Relationships: [];
       };
       gbp_settings: {
@@ -773,6 +829,8 @@ export type Campaign = Database["public"]["Tables"]["campaigns"]["Row"];
 export type OrgWebsite = Database["public"]["Tables"]["org_websites"]["Row"];
 export type AdInsightDaily = Database["public"]["Tables"]["ad_insights_daily"]["Row"];
 export type AdRecommendation = Database["public"]["Tables"]["ad_recommendations"]["Row"];
+export type BrandLearning = Database["public"]["Tables"]["brand_learnings"]["Row"];
+export type MarketingPlanRow = Database["public"]["Tables"]["marketing_plans"]["Row"];
 export type GbpReviewStatus = "needs_reply" | "drafted" | "replied" | "auto_replied" | "skipped" | "failed";
 export type GbpPostTopic = "STANDARD" | "OFFER" | "EVENT";
 export type GbpCtaType = "BOOK" | "ORDER" | "SHOP" | "LEARN_MORE" | "SIGN_UP" | "CALL";
@@ -820,7 +878,12 @@ export type SocialPlatform = "instagram" | "facebook" | "linkedin" | "twitter" |
 // ─── Website + ad performance (019_website_and_performance.sql) ──────────────
 
 export type AdPlatform = "meta" | "google";
-export type AdRecommendationAction = "pause_ad" | "pause_campaign" | "change_budget" | "refresh_creative" | "review_targeting" | "fix_tracking" | "other";
+export type AdRecommendationAction = "pause_ad" | "pause_campaign" | "change_budget" | "refresh_creative" | "review_targeting" | "fix_tracking" | "resume_campaign" | "launch_campaign" | "other";
+
+// ─── Learning loop (023_learning_loop.sql) ───────────────────────────────────
+
+export type OutcomeVerdict = "improved" | "worse" | "no_change" | "too_little_data";
+export type LearningTopic = "audience" | "creative" | "budget" | "offer" | "channel" | "tracking" | "landing_page" | "timing" | "other";
 
 // ─── Content / Publishing ─────────────────────────────────────────────────────
 

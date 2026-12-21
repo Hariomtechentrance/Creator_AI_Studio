@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireOrgAccess, MARKETING_ROLES } from "@/lib/supabase/orgAccess";
 
 export async function POST(request: NextRequest) {
   let body: { orgId?: string; imageDataUrl?: string };
@@ -20,8 +21,9 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Sign in required" }, { status: 401 });
 
-  const { data: membership } = await supabase.from("org_members").select("id").eq("org_id", orgId).eq("user_id", user.id).maybeSingle();
-  if (!membership) return Response.json({ error: "Not a member of this organization" }, { status: 403 });
+  // Viewers and sales members can look at ads but not create or pay for them.
+  const access = await requireOrgAccess(orgId, MARKETING_ROLES);
+  if (!access.ok) return access.response;
 
   const [, mimeType, base64] = match;
   const ext = mimeType.split("/")[1];

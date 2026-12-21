@@ -6,6 +6,7 @@ import Header from "@/components/layout/Header";
 import { PenLine, Lightbulb, TrendingUp, AlertTriangle, Target } from "lucide-react";
 import type { AIReport } from "@/types/database";
 import type { BusinessAnalysisResult, InsightItem } from "@/lib/ai/businessAnalysis";
+import MarketingPlanPanel, { type PlanData } from "@/components/ai-insights/MarketingPlanPanel";
 
 interface AiInsightsViewProps {
   orgId: string | null;
@@ -13,6 +14,8 @@ interface AiInsightsViewProps {
   leadsCount: number;
   brandSummary: string | null;
   initialReport: AIReport | null;
+  plan: PlanData | null;
+  planReady: boolean;
 }
 
 function toItems(json: unknown): InsightItem[] {
@@ -42,7 +45,7 @@ function ItemList({ title, icon, color, items }: { title: string; icon: React.Re
   );
 }
 
-export default function AiInsightsView({ orgId, brandOnboarded, leadsCount, brandSummary, initialReport }: AiInsightsViewProps) {
+export default function AiInsightsView({ orgId, brandOnboarded, leadsCount, brandSummary, initialReport, plan, planReady }: AiInsightsViewProps) {
   const [result, setResult] = useState<BusinessAnalysisResult | null>(
     initialReport
       ? {
@@ -99,6 +102,8 @@ export default function AiInsightsView({ orgId, brandOnboarded, leadsCount, bran
           </div>
         ) : (
           <>
+            {orgId && <MarketingPlanPanel orgId={orgId} initial={plan} ready={planReady} />}
+
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
                 <h2 className="text-lg font-bold text-white">AI Business Analysis</h2>
