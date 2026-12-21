@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           <ul className="list-disc pl-6 space-y-2">
             <li><strong>Account Data:</strong> Name, business email, business profile information, and organization settings.</li>
             <li><strong>Social & Ad Integrations:</strong> OAuth tokens for connected Facebook Pages, Instagram Professional accounts, LinkedIn Profiles, and Google Ads accounts to facilitate post publishing and ad campaign orchestration.</li>
-            <li><strong>Billing Data:</strong> Payment transaction references processed through encrypted payment gateways (e.g. Stripe). We do not store raw credit card numbers.</li>
+            <li><strong>Billing Data:</strong> Payment transaction references processed through encrypted payment gateways (Razorpay). We do not store raw credit card numbers.</li>
             <li><strong>AI Prompt & Campaign Input:</strong> Creative instructions, product descriptions, target audience choices, and campaign goals processed by our backend AI models.</li>
           </ul>
 
@@ -59,7 +59,7 @@ export default function PrivacyPage() {
 
           <h2 className="text-lg font-bold text-white pt-4">4. Third-Party Service Providers</h2>
           <p>
-            We integrate with trusted enterprise providers including Anthropic (Claude API), Meta Platforms Inc. (Graph & Marketing APIs), Google Cloud, and Stripe. Your prompt data is transmitted securely over HTTPS and is never sold to data brokers.
+            We integrate with trusted enterprise providers including Anthropic (Claude API), Meta Platforms Inc. (Graph & Marketing APIs), Google Cloud, and Razorpay. Your prompt data is transmitted securely over HTTPS and is never sold to data brokers.
           </p>
 
           <h2 className="text-lg font-bold text-white pt-4">5. Contact Information</h2>

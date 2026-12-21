@@ -28,7 +28,7 @@ export default {
           // These directives close the highest-severity holes without that
           // refactor: clickjacking (frame-ancestors), <base> hijacking, plugin
           // injection, and form redirection.
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self' https://api.razorpay.com https://checkout.razorpay.com" },
         ],
       },
     ];

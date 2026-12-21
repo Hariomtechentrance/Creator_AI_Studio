@@ -18,10 +18,11 @@ export interface Database {
           plan: "free" | "apprentice" | "artisan" | "maestro";
           stripe_customer_id: string | null;
           stripe_subscription_id: string | null;
+          razorpay_subscription_id: string | null;
           created_at: string;
           updated_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["profiles"]["Row"], "created_at" | "updated_at">;
+        Insert: Omit<Database["public"]["Tables"]["profiles"]["Row"], "created_at" | "updated_at" | "razorpay_subscription_id"> & { razorpay_subscription_id?: string | null };
         Update: Partial<Database["public"]["Tables"]["profiles"]["Insert"]>;
         Relationships: [];
       };
@@ -68,6 +69,16 @@ export interface Database {
           created_at: string;
         };
         Insert: Omit<Database["public"]["Tables"]["credit_transactions"]["Row"], "id" | "created_at">;
+        Update: never;
+        Relationships: [];
+      };
+      payment_events: {
+        Row: {
+          event_key: string;
+          kind: string;
+          created_at: string;
+        };
+        Insert: { event_key: string; kind: string; created_at?: string };
         Update: never;
         Relationships: [];
       };

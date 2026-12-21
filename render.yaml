@@ -21,17 +21,17 @@ services:
         sync: false
       - key: REPLICATE_API_TOKEN
         sync: false
-      - key: STRIPE_SECRET_KEY
+      - key: RAZORPAY_KEY_ID
         sync: false
-      - key: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+      - key: RAZORPAY_KEY_SECRET
         sync: false
-      - key: STRIPE_WEBHOOK_SECRET
+      - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
-      - key: STRIPE_APPRENTICE_PRICE_ID
+      - key: RAZORPAY_APPRENTICE_PLAN_ID
         sync: false
-      - key: STRIPE_ARTISAN_PRICE_ID
+      - key: RAZORPAY_ARTISAN_PLAN_ID
         sync: false
-      - key: STRIPE_MAESTRO_PRICE_ID
+      - key: RAZORPAY_MAESTRO_PLAN_ID
         sync: false
       # Rate limiting only works cluster-wide with Redis; without it the
       # in-memory fallback is per-instance (see src/lib/rateLimit.ts).

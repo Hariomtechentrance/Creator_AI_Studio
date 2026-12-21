@@ -5,6 +5,9 @@ import { test, expect } from "@playwright/test";
 import { safeRedirectUrl } from "../../src/lib/auth/safeNext";
 import { createOAuthState, parseOAuthState } from "../../src/lib/social/oauthState";
 import { normalizeWebsiteUrl, isPublicIp } from "../../src/lib/web/safeFetch";
+import { notesOf, verifyOrderPayment, verifySubscriptionPayment, verifyWebhookSignature } from "../../src/lib/billing/razorpay";
+import { PAID_PLANS } from "../../src/lib/billing/catalog";
+import { endSubscription, fulfilCreditPack, fulfilSubscription } from "../../src/lib/billing/fulfil";
 
 // Pre-launch security regressions. Nothing here signs in or writes data:
 // the HTTP checks are unauthenticated or deliberately invalid requests.
@@ -62,6 +65,132 @@ test.describe("unit: server-side fetches can't reach private networks", () => {
   });
 });
 
+test.describe("unit: Razorpay signatures", () => {
+  test.beforeAll(() => {
+    process.env.RAZORPAY_KEY_SECRET = "unit_key_secret";
+    process.env.RAZORPAY_WEBHOOK_SECRET = "unit_webhook_secret";
+  });
+  const hmac = (msg: string, key: string) => createHmac("sha256", key).update(msg).digest("hex");
+
+  test("order payments: hmac(order_id|payment_id)", () => {
+    expect(verifyOrderPayment("order_A", "pay_B", hmac("order_A|pay_B", "unit_key_secret"))).toBe(true);
+    expect(verifyOrderPayment("order_A", "pay_B", hmac("pay_B|order_A", "unit_key_secret"))).toBe(false);
+    expect(verifyOrderPayment("order_OTHER", "pay_B", hmac("order_A|pay_B", "unit_key_secret"))).toBe(false);
+  });
+  test("subscription payments: hmac(payment_id|subscription_id)", () => {
+    expect(verifySubscriptionPayment("pay_B", "sub_C", hmac("pay_B|sub_C", "unit_key_secret"))).toBe(true);
+    expect(verifySubscriptionPayment("pay_B", "sub_C", hmac("sub_C|pay_B", "unit_key_secret"))).toBe(false);
+  });
+  test("webhooks: hmac of the raw body with the webhook secret", () => {
+    const body = '{"event":"order.paid"}';
+    expect(verifyWebhookSignature(body, hmac(body, "unit_webhook_secret"))).toBe(true);
+    expect(verifyWebhookSignature(body, hmac(body, "unit_key_secret"))).toBe(false);
+    expect(verifyWebhookSignature(body + " ", hmac(body, "unit_webhook_secret"))).toBe(false);
+    expect(verifyWebhookSignature(body, undefined)).toBe(false);
+  });
+  test("empty notes arrive as [] and are treated as none", () => {
+    expect(notesOf({ notes: [] })).toEqual({});
+    expect(notesOf({ notes: { userId: "u" } })).toEqual({ userId: "u" });
+  });
+  test("plan prices match the landing page (₹999 / ₹1,999 / ₹3,999)", () => {
+    expect([PAID_PLANS.apprentice.priceInr, PAID_PLANS.artisan.priceInr, PAID_PLANS.maestro.priceInr]).toEqual([999, 1999, 3999]);
+  });
+});
+
+/** In-memory stand-in for the service-role client: just what lib/billing/fulfil touches. */
+function fakeAdmin() {
+  const events = new Set<string>();
+  const credits: Record<string, number> = {};
+  const profiles: Record<string, { plan: string; razorpay_subscription_id: string | null }> = {
+    u1: { plan: "free", razorpay_subscription_id: null },
+    u2: { plan: "artisan", razorpay_subscription_id: "sub_OTHER" },
+  };
+  let failNextGrant = false;
+  const client = {
+    from(table: string) {
+      if (table === "payment_events") {
+        return {
+          insert: async (row: { event_key: string }) => {
+            if (events.has(row.event_key)) return { error: { code: "23505" } };
+            events.add(row.event_key);
+            return { error: null };
+          },
+          delete: () => ({ eq: async (_col: string, key: string) => (events.delete(key), { error: null }) }),
+        };
+      }
+      if (table === "credit_transactions") return { insert: async () => ({ error: null }) };
+      return {
+        update: (patch: Partial<{ plan: string; razorpay_subscription_id: string | null }>) => ({
+          eq: async (col: "id" | "razorpay_subscription_id", value: string) => {
+            for (const [id, p] of Object.entries(profiles)) {
+              if ((col === "id" ? id : p.razorpay_subscription_id) === value) Object.assign(p, patch);
+            }
+            return { error: null };
+          },
+        }),
+      };
+    },
+    async rpc(_fn: string, args: { p_user_id: string; p_amount: number }) {
+      if (failNextGrant) {
+        failNextGrant = false;
+        return { data: null, error: new Error("db down") };
+      }
+      credits[args.p_user_id] = (credits[args.p_user_id] ?? 0) + args.p_amount;
+      return { data: [{ success: true, credits_after: credits[args.p_user_id] }], error: null };
+    },
+  };
+  return { admin: client as unknown as Parameters<typeof fulfilCreditPack>[0], events, credits, profiles, failNext: () => (failNextGrant = true) };
+}
+
+test.describe("unit: payment grants happen exactly once", () => {
+  test.beforeAll(() => {
+    process.env.RAZORPAY_ARTISAN_PLAN_ID = "plan_ART";
+  });
+  const paidOrder = { id: "order_1", amount: 39900, amount_paid: 39900, currency: "INR", status: "paid" as const, notes: { userId: "u1", kind: "credit_pack", packId: "pack-1k", credits: "1000" } };
+  const sub = (paid_count: number, status: "active" | "authenticated" = "active") => ({ id: "sub_1", plan_id: "plan_ART", status, paid_count, notes: { userId: "u1", plan: "artisan" } });
+
+  test("a credit pack is credited once, however often it's reported", async () => {
+    const f = fakeAdmin();
+    expect(await fulfilCreditPack(f.admin, paidOrder)).toBe("granted");
+    expect(await fulfilCreditPack(f.admin, paidOrder)).toBe("already_granted");
+    expect(f.credits.u1).toBe(1000);
+  });
+  test("an unpaid or foreign order grants nothing", async () => {
+    const f = fakeAdmin();
+    expect(await fulfilCreditPack(f.admin, { ...paidOrder, status: "attempted" })).toBe("pending");
+    expect(await fulfilCreditPack(f.admin, { ...paidOrder, notes: [] })).toBe("ignored");
+    expect(f.credits.u1).toBeUndefined();
+  });
+  test("a failed grant can be retried", async () => {
+    const f = fakeAdmin();
+    f.failNext();
+    await expect(fulfilCreditPack(f.admin, paidOrder)).rejects.toBeTruthy();
+    expect(await fulfilCreditPack(f.admin, paidOrder)).toBe("granted");
+    expect(f.credits.u1).toBe(1000);
+  });
+  test("each subscription month is credited once and sets the plan", async () => {
+    const f = fakeAdmin();
+    expect(await fulfilSubscription(f.admin, sub(1))).toBe("granted"); // Checkout callback
+    expect(await fulfilSubscription(f.admin, sub(1))).toBe("already_granted"); // webhook, same month
+    expect(f.profiles.u1).toEqual({ plan: "artisan", razorpay_subscription_id: "sub_1" });
+    expect(await fulfilSubscription(f.admin, sub(2))).toBe("granted"); // next month's charge
+    expect(f.credits.u1).toBe(PAID_PLANS.artisan.credits * 2);
+  });
+  test("nothing is granted before the first charge", async () => {
+    const f = fakeAdmin();
+    expect(await fulfilSubscription(f.admin, sub(0, "authenticated"))).toBe("pending");
+    expect(f.credits.u1).toBeUndefined();
+    expect(f.profiles.u1.plan).toBe("free");
+  });
+  test("ending a subscription only downgrades its own user", async () => {
+    const f = fakeAdmin();
+    await fulfilSubscription(f.admin, sub(1));
+    await endSubscription(f.admin, { ...sub(1), status: "cancelled" as never });
+    expect(f.profiles.u1).toEqual({ plan: "free", razorpay_subscription_id: null });
+    expect(f.profiles.u2.plan).toBe("artisan");
+  });
+});
+
 test.describe("http: unauthenticated access is refused", () => {
   test("dashboard redirects to sign-in", async ({ page }) => {
     await page.goto("/dashboard");
@@ -90,9 +219,28 @@ test.describe("http: unauthenticated access is refused", () => {
     expect(forged.status()).toBe(401);
   });
 
-  test("Stripe webhook rejects an unsigned event", async ({ request }) => {
-    const res = await request.post("/api/webhooks/stripe", { data: { type: "checkout.session.completed" } });
-    expect(res.status()).toBe(400);
+  test("Razorpay webhook rejects unsigned and wrongly signed events", async ({ request }) => {
+    const body = JSON.stringify({ event: "order.paid", payload: {} });
+    const unsigned = await request.post("/api/webhooks/razorpay", { data: body, headers: { "content-type": "application/json" } });
+    expect(unsigned.status()).toBe(400);
+    const wrong = createHmac("sha256", "not-the-secret").update(body).digest("hex");
+    const forged = await request.post("/api/webhooks/razorpay", { data: body, headers: { "content-type": "application/json", "x-razorpay-signature": wrong } });
+    expect(forged.status()).toBe(400);
+  });
+
+  for (const [path, data] of [
+    ["/api/billing/checkout", { packId: "pack-1k" }],
+    ["/api/billing/verify", { razorpay_payment_id: "pay_TEST", razorpay_order_id: "order_TEST", razorpay_signature: "x" }],
+    ["/api/billing/cancel", {}],
+  ] as const) {
+    test(`${path} needs sign-in (or is off until Razorpay keys are set)`, async ({ request }) => {
+      const res = await request.post(path, { data });
+      expect([401, 503]).toContain(res.status());
+    });
+  }
+
+  test("the old Stripe webhook is gone", async ({ request }) => {
+    expect((await request.post("/api/webhooks/stripe", { data: {} })).status()).toBe(404);
   });
 
   for (const [method, path] of [
