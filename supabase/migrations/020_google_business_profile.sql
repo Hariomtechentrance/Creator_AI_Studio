@@ -119,8 +119,13 @@ alter table public.gbp_posts enable row level security;
 alter table public.gbp_media enable row level security;
 alter table public.gbp_review_requests enable row level security;
 
+drop policy if exists "members_read_gbp_settings" on public.gbp_settings;
 create policy "members_read_gbp_settings" on public.gbp_settings for select using (is_org_member(org_id));
+drop policy if exists "members_read_gbp_reviews" on public.gbp_reviews;
 create policy "members_read_gbp_reviews" on public.gbp_reviews for select using (is_org_member(org_id));
+drop policy if exists "members_read_gbp_posts" on public.gbp_posts;
 create policy "members_read_gbp_posts" on public.gbp_posts for select using (is_org_member(org_id));
+drop policy if exists "members_read_gbp_media" on public.gbp_media;
 create policy "members_read_gbp_media" on public.gbp_media for select using (is_org_member(org_id));
+drop policy if exists "members_read_gbp_review_requests" on public.gbp_review_requests;
 create policy "members_read_gbp_review_requests" on public.gbp_review_requests for select using (is_org_member(org_id));

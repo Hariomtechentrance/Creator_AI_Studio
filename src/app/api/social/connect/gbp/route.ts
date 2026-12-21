@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(`/business-profile?error=${encodeURIComponent(error ?? "not_allowed")}`, request.url));
   }
 
-  const { state, nonce } = createOAuthState(orgId);
+  const { state, nonce } = createOAuthState(orgId, "gbp", access.userId);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/social/callback/gbp`;
   const authUrl = getGbpAuthUrl(redirectUri, state);
 

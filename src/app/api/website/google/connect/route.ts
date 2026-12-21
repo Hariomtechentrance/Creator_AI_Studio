@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(`/website?error=${encodeURIComponent(error ?? "not_allowed")}`, request.url));
   }
 
-  const { state, nonce } = createOAuthState(orgId as string, "analytics");
+  const { state, nonce } = createOAuthState(orgId as string, "analytics", access.userId);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/social/callback/google`;
   const response = NextResponse.redirect(getGoogleAuthUrl(redirectUri, state, GOOGLE_ANALYTICS_SCOPES));
   response.cookies.set(OAUTH_NONCE_COOKIE, nonce, { path: "/", maxAge: 600, httpOnly: true, sameSite: "lax" });

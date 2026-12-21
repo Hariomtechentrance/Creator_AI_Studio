@@ -13,6 +13,7 @@ import type { WebsiteUnderstanding } from "@/lib/ai/websiteAnalysis";
 import type { Ga4Report, Ga4Property, SearchConsoleReport, SearchConsoleSite } from "@/lib/google/analytics";
 import type { GtmAudit, GtmContainer } from "@/lib/google/tagManager";
 import type { WebsitePageData } from "@/app/(dashboard)/website/page";
+import { connectErrorMessage } from "@/lib/social/connectErrors";
 
 const card = { background: "var(--bg-card)", border: "1px solid var(--border)" } as const;
 const muted = { color: "var(--text-muted)" } as const;
@@ -655,7 +656,7 @@ export default function WebsiteView(props: WebsitePageData & { connectedNotice?:
       <Header title="Website & Tracking" />
       <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-5">
         {setupError && <ErrorNote text={`Website tracking isn't set up in the database yet (${setupError}). Apply migration 019_website_and_performance.sql.`} />}
-        {urlError && <ErrorNote text={`Google connection failed: ${urlError.replace(/_/g, " ")}`} />}
+        {urlError && <ErrorNote text={`Google connection failed: ${connectErrorMessage(urlError)}`} />}
         {justConnected && <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(16,185,129,0.1)", color: "#0e9f6e" }}>Google connected. Pick the properties for your website below.</p>}
 
         {/* Connect */}

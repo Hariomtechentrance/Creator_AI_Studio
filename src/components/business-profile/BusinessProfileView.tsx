@@ -27,7 +27,9 @@ const CONNECT_ERRORS: Record<string, string> = {
   google_business_not_configured: "Google sign-in isn't set up on this platform yet (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).",
   gbp_no_locations: "That Google account doesn't manage any Business Profile. Sign in with the account that owns or manages the listing.",
   access_denied: "Google access was cancelled.",
-  invalid_state: "The sign-in took too long or was opened in another browser. Try again.",
+  invalid_state: "The sign-in took too long, was opened in another browser, or was started by someone else. Try again.",
+  signed_out: "You were signed out during the connection. Sign in and try again.",
+  not_allowed: "Only an owner or admin of this business can connect its Business Profile.",
   missing_org: "Pick a business first.",
 };
 

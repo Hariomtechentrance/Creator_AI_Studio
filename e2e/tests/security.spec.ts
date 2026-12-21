@@ -27,25 +27,39 @@ test.describe("unit: redirect after sign-in stays on this site", () => {
   });
 });
 
-test.describe("unit: OAuth state can't be edited", () => {
+test.describe("unit: OAuth state can't be edited or replayed", () => {
   test.beforeAll(() => {
     process.env.OAUTH_STATE_SECRET = "test-secret-for-unit-tests";
   });
-  test("round-trips", () => {
-    const { state, nonce } = createOAuthState("org-a", "analytics");
-    expect(parseOAuthState(state)).toEqual({ orgId: "org-a", nonce, purpose: "analytics" });
-  });
-  test("rejects a state whose orgId was changed", () => {
-    const { state } = createOAuthState("org-a");
+  const T0 = Date.parse("2026-12-21T10:00:00Z");
+  const reSign = (state: string, edit: (p: Record<string, unknown>) => void) => {
     const [payload, sig] = state.split(".");
-    const edited = JSON.parse(Buffer.from(payload, "base64url").toString());
-    edited.orgId = "org-b";
-    const forged = `${Buffer.from(JSON.stringify(edited)).toString("base64url")}.${sig}`;
-    expect(parseOAuthState(forged)).toBeNull();
+    const p = JSON.parse(Buffer.from(payload, "base64url").toString());
+    edit(p);
+    return `${Buffer.from(JSON.stringify(p)).toString("base64url")}.${sig}`;
+  };
+  test("round-trips with its flow, user and time", () => {
+    const { state, nonce } = createOAuthState("org-a", "analytics", "user-1", T0);
+    expect(parseOAuthState(state, T0 + 60_000)).toEqual({ orgId: "org-a", nonce, flow: "analytics", userId: "user-1", issuedAt: T0 });
   });
-  test("rejects the old unsigned format", () => {
+  test("rejects a state whose orgId, flow or user was changed", () => {
+    const { state } = createOAuthState("org-a", "google_ads", "user-1", T0);
+    expect(parseOAuthState(reSign(state, (p) => (p.orgId = "org-b")), T0)).toBeNull();
+    expect(parseOAuthState(reSign(state, (p) => (p.flow = "gbp")), T0)).toBeNull();
+    expect(parseOAuthState(reSign(state, (p) => (p.uid = "user-2")), T0)).toBeNull();
+  });
+  test("expires after 15 minutes, so a kept state can't be replayed later", () => {
+    const { state } = createOAuthState("org-a", "meta", "user-1", T0);
+    expect(parseOAuthState(state, T0 + 14 * 60_000)).not.toBeNull();
+    expect(parseOAuthState(state, T0 + 16 * 60_000)).toBeNull();
+    expect(parseOAuthState(state, T0 + 30 * 86_400_000)).toBeNull();
+  });
+  test("rejects the old formats: unsigned, and signed without flow, user or time", () => {
     const unsigned = Buffer.from(JSON.stringify({ orgId: "org-b", nonce: "n" })).toString("base64url");
     expect(parseOAuthState(unsigned)).toBeNull();
+    const oldPayload = Buffer.from(JSON.stringify({ orgId: "org-a", nonce: "n" })).toString("base64url");
+    const oldSigned = `${oldPayload}.${createHmac("sha256", "test-secret-for-unit-tests").update(`oauth-state:${oldPayload}`).digest("base64url")}`;
+    expect(parseOAuthState(oldSigned)).toBeNull();
   });
 });
 
@@ -196,6 +210,15 @@ test.describe("http: unauthenticated access is refused", () => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/auth\/login/);
   });
+
+  for (const [callback, back] of [["google", "/social-accounts"], ["meta", "/social-accounts"], ["linkedin", "/social-accounts"], ["gbp", "/business-profile"]] as const) {
+    test(`${callback} account-connect callback saves nothing for a forged or replayed state`, async ({ request }) => {
+      const forged = `${Buffer.from(JSON.stringify({ orgId: "00000000-0000-0000-0000-000000000000", nonce: "n", flow: callback === "google" ? "google_ads" : callback, uid: "u", iat: Date.now() })).toString("base64url")}.bad-signature`;
+      const res = await request.get(`/api/social/callback/${callback}?code=x&state=${encodeURIComponent(forged)}`, { headers: { cookie: "oauth_nonce=n" }, maxRedirects: 0 });
+      expect(res.status()).toBe(307);
+      expect(res.headers()["location"]).toContain(`${back}?error=invalid_state`);
+    });
+  }
 
   test("auth callback with a bad code never leaves the site", async ({ request }) => {
     const res = await request.get("/auth/callback?code=invalid&next=//evil.com", { maxRedirects: 0 });

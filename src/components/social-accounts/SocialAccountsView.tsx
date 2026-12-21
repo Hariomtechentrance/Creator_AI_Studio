@@ -6,6 +6,7 @@ import Header from "@/components/layout/Header";
 import { Camera, Briefcase, ThumbsUp, PlaySquare, X as Twitter, Music2, Share2, CheckCircle2, Target, MessageCircle, X, MapPin } from "lucide-react";
 import type { SocialAccount, SocialPlatform } from "@/types/database";
 import Link from "next/link";
+import { connectErrorMessage } from "@/lib/social/connectErrors";
 
 const PLATFORMS: { id: SocialPlatform; label: string; icon: React.ReactNode; color: string; connectVia: "meta" | "linkedin" | "google" | "whatsapp" | "gbp" | null }[] = [
   { id: "instagram", label: "Instagram", icon: <Camera size={20} />, color: "#e1306c", connectVia: "meta" },
@@ -66,7 +67,7 @@ export default function SocialAccountsView({ orgId, initialAccounts, connected, 
         )}
         {error && (
           <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
-            Connection failed: {error}
+            Connection failed: {connectErrorMessage(error)}
           </p>
         )}
 

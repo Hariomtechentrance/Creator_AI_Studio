@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requireOrgAccess, ADMIN_ROLES } from "@/lib/supabase/orgAccess";
 import { getGoogleAuthUrl, isGoogleConfigured } from "@/lib/social/google";
 import { createOAuthState, OAUTH_NONCE_COOKIE } from "@/lib/social/oauthState";
 
@@ -12,14 +12,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/social-accounts?error=google_not_configured", request.url));
   }
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.redirect(new URL("/auth/login", request.url));
+  // Connecting hands the business's ad/social accounts to this workspace, so only owners and admins can.
+  const access = await requireOrgAccess(orgId, ADMIN_ROLES);
+  if (!access.ok) {
+    if (access.response.status === 401) return NextResponse.redirect(new URL("/auth/login", request.url));
+    return NextResponse.redirect(new URL("/social-accounts?error=not_allowed", request.url));
+  }
 
-  const { data: membership } = await supabase.from("org_members").select("id").eq("org_id", orgId).eq("user_id", user.id).maybeSingle();
-  if (!membership) return NextResponse.redirect(new URL("/social-accounts?error=not_a_member", request.url));
-
-  const { state, nonce } = createOAuthState(orgId);
+  const { state, nonce } = createOAuthState(orgId, "google_ads", access.userId);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/social/callback/google`;
   const authUrl = getGoogleAuthUrl(redirectUri, state);
 

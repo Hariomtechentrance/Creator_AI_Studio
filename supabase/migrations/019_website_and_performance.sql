@@ -40,6 +40,7 @@ create table if not exists org_websites (
 
 create index if not exists idx_org_websites_org on org_websites(org_id);
 alter table org_websites enable row level security;
+drop policy if exists "org_read_websites" on org_websites;
 create policy "org_read_websites" on org_websites for select using (is_org_member(org_id));
 
 create table if not exists ad_insights_daily (
@@ -67,6 +68,7 @@ create table if not exists ad_insights_daily (
 create index if not exists idx_ad_insights_daily_org_date on ad_insights_daily(org_id, date);
 create index if not exists idx_ad_insights_daily_campaign_date on ad_insights_daily(campaign_id, date);
 alter table ad_insights_daily enable row level security;
+drop policy if exists "org_read_ad_insights_daily" on ad_insights_daily;
 create policy "org_read_ad_insights_daily" on ad_insights_daily for select using (is_org_member(org_id));
 
 create table if not exists ad_recommendations (
@@ -92,6 +94,7 @@ create table if not exists ad_recommendations (
 
 create index if not exists idx_ad_recommendations_org_status on ad_recommendations(org_id, status, created_at desc);
 alter table ad_recommendations enable row level security;
+drop policy if exists "org_read_ad_recommendations" on ad_recommendations;
 create policy "org_read_ad_recommendations" on ad_recommendations for select using (is_org_member(org_id));
 
 alter table campaigns add column if not exists target_cpl numeric(12, 2);

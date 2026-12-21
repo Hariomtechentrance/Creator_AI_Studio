@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exchangeGoogleCode } from "@/lib/social/google";
 import { listGbpLocations } from "@/lib/social/googleBusinessProfile";
-import { parseOAuthState, OAUTH_NONCE_COOKIE } from "@/lib/social/oauthState";
+import { OAUTH_NONCE_COOKIE } from "@/lib/social/oauthState";
+import { checkOAuthCallback } from "@/lib/social/oauthCallback";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -13,11 +14,10 @@ export async function GET(request: NextRequest) {
   if (errorParam) return NextResponse.redirect(new URL(`/business-profile?error=${encodeURIComponent(errorParam)}`, request.url));
   if (!code || !stateParam) return NextResponse.redirect(new URL("/business-profile?error=missing_code", request.url));
 
-  const state = parseOAuthState(stateParam);
-  const cookieNonce = request.cookies.get(OAUTH_NONCE_COOKIE)?.value;
-  if (!state || !cookieNonce || state.nonce !== cookieNonce) {
-    return NextResponse.redirect(new URL("/business-profile?error=invalid_state", request.url));
-  }
+  // Genuine, fresh state for this flow; same signed-in person; still owner/admin of the business.
+  const check = await checkOAuthCallback(request, ["gbp"]);
+  if (!check.ok) return NextResponse.redirect(new URL(`/business-profile?error=${check.error}`, request.url));
+  const { state } = check;
 
   try {
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/social/callback/gbp`;

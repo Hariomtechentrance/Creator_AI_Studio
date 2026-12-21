@@ -1,13 +1,13 @@
 # Launch checklist
 
-Saved 2026-12-13. There are no secrets in this file. The secret values are in `.env.render`, which git ignores, so it never goes to GitHub.
+Saved 2026-12-13, updated 2026-12-21. There are no secrets in this file. The secret values are in `.env.render`, which git ignores, so it never goes to GitHub.
 
 ## Where things stand
 
-- **Branch:** `validate/generation-pipelines`.
-- **Security fixes:** committed and pushed as `64fdd20`.
-- **Switch from Stripe to Razorpay, in rupees:** done and tested (58 of 58 tests pass), but **not committed yet**. The changes are on disk only.
-- **Production:** Render deploys from `main`. Nothing has been merged into `main` yet.
+- **Branch:** `validate/generation-pipelines`. Security fixes (`64fdd20`), Razorpay (`49e71e1`) and sign-in (`8d39a63`) are committed and pushed. The learning loop and the 2026-12-21 review fixes are on disk.
+- **Checked 2026-12-21:** 119 of 119 tests pass against a production build (`next start`); type check, lint and build pass.
+- **Production:** Render deploys from `main`, which is still the 2026-12-06 code (old dark design). Both live services were checked on 2026-12-21: `creator-ai-studio-4hkh` has its Supabase settings; `creator-ai-studio-mtmy` was built without them, which is the "@supabase/ssr: Your project's URL and API key are required" error.
+- **Build guard:** on Render, the build now stops with a plain message if `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` or `NEXT_PUBLIC_APP_URL` is missing, so a broken site is never published. After adding a missing setting, use **Manual Deploy → Clear build cache & deploy**: `NEXT_PUBLIC_*` values are baked in when the site is built.
 - **Prices:**
   - Plans are ₹999, ₹1,999 and ₹3,999 a month.
   - Credit packs are ₹399, ₹1,599, ₹3,999, ₹12,499, ₹10,000 and ₹25,000.
@@ -58,13 +58,24 @@ Saved 2026-12-13. There are no secrets in this file. The secret values are in `.
 - [ ] **Each cron job:** paste section 2 (2 settings) into all three: `publish-scheduled-worker`, `daily-performance-review` and `gbp-automation`.
 - [ ] **Web service:** delete the 6 old `STRIPE_*` settings (section 3).
 - [ ] Sync the Blueprint so the cron jobs pick up the changes.
-- [ ] Move off the free plan. The free plan goes to sleep when idle, so the first visit is slow.
+- [ ] Move off the free plan. The free plan goes to sleep when idle, so the first visit is slow (17–24 seconds measured on 2026-12-21; ad visitors leave before the page opens).
+- [ ] `ANTHROPIC_API_KEY`: the current one is rejected (401), so every AI step falls back to Groq. Put a valid `sk-ant-api…` key on Render and in `.env.local`.
+- [ ] Settings the code reads that aren't in `render.yaml` yet; add those you use: `ANTHROPIC_API_KEY`, `OAUTH_STATE_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `WHATSAPP_VERIFY_TOKEN`, `GOOGLE_ADS_DEVELOPER_TOKEN`, `GOOGLE_ADS_LOGIN_CUSTOMER_ID`.
 
-## E. Supabase SQL editor (run after the merge has deployed, in this order)
+## E. Supabase SQL editor
 
-- [ ] `019` and `020`, if they haven't been run yet.
-- [ ] `021_lock_social_tokens.sql`. This **must** run after the new code is live, or the old code breaks.
+Checked against the live database on 2026-12-21: everything up to `018` is in, except `013` and `016`. Each file below was test-run on a copy shaped like the live database, in this order, and is safe to run twice. Paste each file's whole contents into Supabase → SQL Editor → Run.
+
+**Before merging into `main`** (they only add things, so the current live code keeps working):
+- [ ] `013_social_account_default.sql`
+- [ ] `016_atomic_credits_and_webhook_ledger.sql`. **Urgent:** the live code already needs it. Without it, every generation that spends credits fails, and a payment can't add credits.
+- [ ] `019_website_and_performance.sql`
+- [ ] `020_google_business_profile.sql`
 - [ ] `022_razorpay_billing.sql`
+- [ ] `023_learning_loop.sql`
+
+**After the new code is live on Render:**
+- [ ] `021_lock_social_tokens.sql`. This **must** come after the deploy, or the old code breaks. Until it runs, any member of a business can read its Meta/Google login tokens.
 
 ## F. Outside services
 

@@ -1,4 +1,17 @@
-export default {
+// Render sets RENDER=true. There, a build missing these ships a site where every
+// page fails ("@supabase/ssr: Your project's URL and API key are required"),
+// because NEXT_PUBLIC_* values are baked in when the site is built, not read
+// later. Stop the deploy instead: Render then keeps the last good version live.
+// (GitHub checks build without secrets on purpose, so this only runs on Render.)
+if (process.env.RENDER) {
+  const required = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "NEXT_PUBLIC_APP_URL"];
+  const missing = required.filter((name) => !process.env[name]?.trim());
+  if (missing.length) {
+    throw new Error(`Missing in Render > Environment: ${missing.join(", ")}. Add them, then use "Clear build cache & deploy".`);
+  }
+}
+
+const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
@@ -34,3 +47,5 @@ export default {
     ];
   },
 };
+
+export default nextConfig;
