@@ -13,6 +13,17 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # "true" makes every account verify a mobile number (SMS code) before
+      # using the app. Turn on only after Supabase → Auth → Phone works.
+      - key: NEXT_PUBLIC_REQUIRE_PHONE_VERIFICATION
+        sync: false
+      # Cloudflare Turnstile site key. Set and deploy BEFORE switching on
+      # Supabase → Auth → Attack Protection → CAPTCHA, or sign-ins fail.
+      - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+        sync: false
+      # Optional: most SMS codes sent per hour across the whole app (default 300).
+      - key: OTP_SEND_HOURLY_CAP
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: HEYGEN_API_KEY

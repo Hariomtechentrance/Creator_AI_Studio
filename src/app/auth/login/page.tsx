@@ -1,11 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { friendlyAuthError, getProviders, startGoogleSignIn } from "@/lib/auth/client";
+import { useCaptcha } from "@/components/auth/Captcha";
+import { EmailCodeStep } from "@/components/auth/Steps";
 import AuthShell, { AuthDivider, FieldLabel, FormError, GoogleIcon, MethodSwitch, OtpFields } from "@/components/auth/AuthShell";
+
+const LINK_ERRORS: Record<string, string> = {
+  auth: "That link has expired, or was opened on a different device. If it confirmed your email, you're all set: sign in below.",
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,27 +24,47 @@ export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
+  const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
   const [phoneLoading, setPhoneLoading] = useState(false);
   const [method, setMethod] = useState<"email" | "phone">("email");
+  const [phoneEnabled, setPhoneEnabled] = useState(false);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+  const captcha = useCaptcha();
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the URL once on load
+    if (code) setError(LINK_ERRORS[code] ?? LINK_ERRORS.auth);
+    getProviders().then((p) => setPhoneEnabled(p.phone));
+  }, []);
+
+  const goToApp = () => {
+    router.replace("/dashboard");
+    router.refresh();
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!captcha.ready) return setError("Finishing the security check. Try again in a second.");
     setLoading(true);
     setError("");
 
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+        options: { captchaToken: captcha.token },
+      });
       if (error) {
-        setError(error.message);
-        return;
+        if (error.code === "email_not_confirmed") return setUnconfirmedEmail(email.trim().toLowerCase());
+        return setError(friendlyAuthError(error));
       }
-      router.push("/dashboard");
-      router.refresh();
+      goToApp();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't reach the server");
     } finally {
+      captcha.reset();
       setLoading(false);
     }
   };
@@ -45,38 +72,30 @@ export default function LoginPage() {
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     setError("");
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
-      });
-      if (error) setError(error.message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't reach the server");
-    } finally {
+    const message = await startGoogleSignIn();
+    if (message) {
+      setError(message);
       setGoogleLoading(false);
     }
   };
 
   const handleSendOtp = async () => {
+    if (!captcha.ready) return setError("Finishing the security check. Try again in a second.");
     setPhoneLoading(true);
     setError("");
     try {
       const res = await fetch("/api/auth/otp/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone, captchaToken: captcha.token }),
       });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        setError(j?.error || "Failed to send code");
-        return;
-      }
-      setOtpSent(true);
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) return setError(j?.error || "Failed to send code");
+      setOtpSentTo(j.phone ?? phone);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't reach the server");
     } finally {
+      captcha.reset();
       setPhoneLoading(false);
     }
   };
@@ -88,22 +107,27 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, token: otp }),
+        body: JSON.stringify({ phone: otpSentTo ?? phone, token: otp }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
-        setError(j?.error || "Failed to verify code");
-        return;
+        return setError(j?.error || "Failed to verify code");
       }
-
-      router.push("/dashboard");
-      router.refresh();
+      goToApp();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't reach the server");
     } finally {
       setPhoneLoading(false);
     }
   };
+
+  if (unconfirmedEmail) {
+    return (
+      <AuthShell title="Confirm your email" subtitle="Your account isn't active until the email is confirmed.">
+        <EmailCodeStep email={unconfirmedEmail} alreadySent={false} onVerified={goToApp} onChangeEmail={() => setUnconfirmedEmail(null)} />
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell
@@ -116,11 +140,12 @@ export default function LoginPage() {
       </button>
 
       <AuthDivider />
-      <MethodSwitch value={method} onChange={(m) => { setMethod(m); setError(""); }} />
+      {phoneEnabled && <MethodSwitch value={method} onChange={(m) => { setMethod(m); setError(""); }} />}
 
-      {method === "phone" ? (
+      {method === "phone" && phoneEnabled ? (
         <div className="space-y-4">
-          <OtpFields phone={phone} setPhone={setPhone} otp={otp} setOtp={setOtp} otpSent={otpSent} loading={phoneLoading} onSend={handleSendOtp} onVerify={handleVerifyOtp} />
+          <OtpFields phone={phone} setPhone={setPhone} otp={otp} setOtp={setOtp} otpSent={otpSentTo !== null} loading={phoneLoading} onSend={handleSendOtp} onVerify={handleVerifyOtp} />
+          {captcha.widget}
           {error && <FormError text={error} />}
         </div>
       ) : (
@@ -143,6 +168,7 @@ export default function LoginPage() {
             </div>
           </div>
 
+          {captcha.widget}
           {error && <FormError text={error} />}
 
           <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-2.5 group">

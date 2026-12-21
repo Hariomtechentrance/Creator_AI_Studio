@@ -166,16 +166,19 @@ export function OtpFields({ phone, setPhone, otp, setOtp, otpSent, loading, onSe
       <div>
         <FieldLabel htmlFor="auth-phone">Mobile number</FieldLabel>
         <div className="flex gap-2">
-          <input id="auth-phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 555 555 5555" className="input flex-1" />
+          <input id="auth-phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" className="input flex-1" />
           <button type="button" onClick={onSend} disabled={loading || !phone} className="btn-secondary shrink-0">
             {loading && !otpSent ? <span className="spinner" /> : otpSent ? "Resend" : "Send code"}
           </button>
         </div>
+        <p className="text-[12px] mt-1.5" style={{ color: "var(--text-muted)" }}>
+          For accounts that already have this mobile number verified.
+        </p>
       </div>
       {otpSent && (
         <div className="animate-in">
           <FieldLabel htmlFor="auth-otp">Verification code</FieldLabel>
-          <input id="auth-otp" type="text" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="123456" className="input tracking-[0.3em] font-mono" />
+          <input id="auth-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="123456" className="input tracking-[0.3em] font-mono" />
           <button type="button" onClick={onVerify} disabled={loading || !otp} className="btn-primary w-full justify-center py-2.5 mt-4">
             {loading ? <span className="spinner" /> : "Verify and continue"}
           </button>

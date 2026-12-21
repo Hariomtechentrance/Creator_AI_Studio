@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, MailCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { callbackUrl, friendlyAuthError } from "@/lib/auth/client";
+import { useCaptcha } from "@/components/auth/Captcha";
 import AuthShell, { FieldLabel, FormError } from "@/components/auth/AuthShell";
 
 export default function ForgotPasswordPage() {
@@ -11,25 +13,33 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const captcha = useCaptcha();
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("expired")) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the URL once on load
+      setError("That reset link has expired or was already used. Request a new one.");
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!captcha.ready) return setError("Finishing the security check. Try again in a second.");
     setLoading(true);
     setError("");
 
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/callback?next=/settings`,
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        redirectTo: callbackUrl("/auth/reset-password"),
+        captchaToken: captcha.token,
       });
-      if (error) {
-        setError(error.message);
-        return;
-      }
+      if (error) return setError(friendlyAuthError(error));
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't reach the server");
     } finally {
+      captcha.reset();
       setLoading(false);
     }
   };
@@ -46,7 +56,7 @@ export default function ForgotPasswordPage() {
             <MailCheck size={20} />
           </span>
           <p className="text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            If an account exists for <span className="text-white font-medium">{email}</span>, a reset link is on its way.
+            If an account exists for <span className="text-white font-medium">{email}</span>, a reset link is on its way. Open it on this device.
           </p>
         </div>
       ) : (
@@ -56,6 +66,7 @@ export default function ForgotPasswordPage() {
             <input id="reset-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required className="input" />
           </div>
 
+          {captcha.widget}
           {error && <FormError text={error} />}
 
           <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-2.5">

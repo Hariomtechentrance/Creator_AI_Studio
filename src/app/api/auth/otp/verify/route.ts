@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { checkAndIncrement, clientIp } from "@/lib/rateLimit";
+import { normalizePhone } from "@/lib/auth/phone";
+import { allowCodeCheck, authErrorMessage } from "@/lib/auth/smsLimits";
 
 /**
  * The cookie-aware server client stores the new session as response cookies
@@ -16,23 +17,20 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-  if (typeof phone !== "string" || typeof token !== "string" || !/^\d{4,10}$/.test(token.trim())) {
+  const number = typeof phone === "string" ? normalizePhone(phone) : null;
+  if (!number || typeof token !== "string" || !/^\d{4,10}$/.test(token.trim())) {
     return NextResponse.json({ error: "Enter the code we sent you" }, { status: 400 });
   }
 
-  // A 6-digit code falls to guessing without a cap on attempts.
-  const [perNumber, perIp] = await Promise.all([
-    checkAndIncrement(`otp-verify:phone:${phone.trim()}`, { max: 5, windowMs: 15 * 60_000 }),
-    checkAndIncrement(`otp-verify:ip:${clientIp(request.headers)}`, { max: 20, windowMs: 15 * 60_000 }),
-  ]);
-  if (!perNumber.ok || !perIp.ok) {
+  if (!(await allowCodeCheck(`phone:${number}`, request.headers))) {
     return NextResponse.json({ error: "Too many attempts. Request a new code in a few minutes." }, { status: 429 });
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.verifyOtp({ phone: phone.trim(), token: token.trim(), type: "sms" });
+  const { data, error } = await supabase.auth.verifyOtp({ phone: number, token: token.trim(), type: "sms" });
   if (error || !data?.session) {
-    return NextResponse.json({ error: error?.message ?? "That code didn't work" }, { status: 400 });
+    const { status, error: message } = error ? authErrorMessage(error) : { status: 400, error: "That code didn't work" };
+    return NextResponse.json({ error: message }, { status });
   }
 
   return NextResponse.json({ ok: true });
