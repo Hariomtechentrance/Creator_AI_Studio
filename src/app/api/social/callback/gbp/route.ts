@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { appUrl } from "@/lib/http/publicUrl";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exchangeGoogleCode } from "@/lib/social/google";
 import { listGbpLocations } from "@/lib/social/googleBusinessProfile";
@@ -11,12 +12,12 @@ export async function GET(request: NextRequest) {
   const stateParam = request.nextUrl.searchParams.get("state");
   const errorParam = request.nextUrl.searchParams.get("error");
 
-  if (errorParam) return NextResponse.redirect(new URL(`/business-profile?error=${encodeURIComponent(errorParam)}`, request.url));
-  if (!code || !stateParam) return NextResponse.redirect(new URL("/business-profile?error=missing_code", request.url));
+  if (errorParam) return NextResponse.redirect(appUrl(`/business-profile?error=${encodeURIComponent(errorParam)}`, request));
+  if (!code || !stateParam) return NextResponse.redirect(appUrl("/business-profile?error=missing_code", request));
 
   // Genuine, fresh state for this flow; same signed-in person; still owner/admin of the business.
   const check = await checkOAuthCallback(request, ["gbp"]);
-  if (!check.ok) return NextResponse.redirect(new URL(`/business-profile?error=${check.error}`, request.url));
+  if (!check.ok) return NextResponse.redirect(appUrl(`/business-profile?error=${check.error}`, request));
   const { state } = check;
 
   try {
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
     const locations = await listGbpLocations(tokens.access_token);
 
     if (locations.length === 0) {
-      return NextResponse.redirect(new URL("/business-profile?error=gbp_no_locations", request.url));
+      return NextResponse.redirect(appUrl("/business-profile?error=gbp_no_locations", request));
     }
 
     const admin = createAdminClient();
@@ -64,11 +65,11 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const response = NextResponse.redirect(new URL("/business-profile?connected=1", request.url));
+    const response = NextResponse.redirect(appUrl("/business-profile?connected=1", request));
     response.cookies.delete(OAUTH_NONCE_COOKIE);
     return response;
   } catch (err) {
     const message = err instanceof Error ? err.message : "connection_failed";
-    return NextResponse.redirect(new URL(`/business-profile?error=${encodeURIComponent(message)}`, request.url));
+    return NextResponse.redirect(appUrl(`/business-profile?error=${encodeURIComponent(message)}`, request));
   }
 }

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { appUrl } from "@/lib/http/publicUrl";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exchangeGoogleCode, getYoutubeChannel, getGoogleUserEmail } from "@/lib/social/google";
 import { parseOAuthState, OAUTH_NONCE_COOKIE } from "@/lib/social/oauthState";
@@ -11,12 +12,12 @@ export async function GET(request: NextRequest) {
   const errorParam = request.nextUrl.searchParams.get("error");
 
   const backTo = stateParam && parseOAuthState(stateParam)?.flow === "analytics" ? "/website" : "/social-accounts";
-  if (errorParam) return NextResponse.redirect(new URL(`${backTo}?error=${encodeURIComponent(errorParam)}`, request.url));
-  if (!code || !stateParam) return NextResponse.redirect(new URL(`${backTo}?error=missing_code`, request.url));
+  if (errorParam) return NextResponse.redirect(appUrl(`${backTo}?error=${encodeURIComponent(errorParam)}`, request));
+  if (!code || !stateParam) return NextResponse.redirect(appUrl(`${backTo}?error=missing_code`, request));
 
   // Genuine, fresh state for this flow; same signed-in person; still owner/admin of the business.
   const check = await checkOAuthCallback(request, ["google_ads", "analytics"]);
-  if (!check.ok) return NextResponse.redirect(new URL(`${backTo}?error=${check.error}`, request.url));
+  if (!check.ok) return NextResponse.redirect(appUrl(`${backTo}?error=${check.error}`, request));
   const { state } = check;
 
   // Website & Tracking → Connect Google shares this callback URL (so no new
@@ -48,12 +49,12 @@ export async function GET(request: NextRequest) {
         },
         { onConflict: "org_id,platform,account_id" },
       );
-      const response = NextResponse.redirect(new URL("/website?connected=google", request.url));
+      const response = NextResponse.redirect(appUrl("/website?connected=google", request));
       response.cookies.delete(OAUTH_NONCE_COOKIE);
       return response;
     } catch (err) {
       const message = err instanceof Error ? err.message : "connection_failed";
-      return NextResponse.redirect(new URL(`/website?error=${encodeURIComponent(message)}`, request.url));
+      return NextResponse.redirect(appUrl(`/website?error=${encodeURIComponent(message)}`, request));
     }
   }
 
@@ -113,11 +114,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const response = NextResponse.redirect(new URL("/social-accounts?connected=google", request.url));
+    const response = NextResponse.redirect(appUrl("/social-accounts?connected=google", request));
     response.cookies.delete(OAUTH_NONCE_COOKIE);
     return response;
   } catch (err) {
     const message = err instanceof Error ? err.message : "connection_failed";
-    return NextResponse.redirect(new URL(`/social-accounts?error=${encodeURIComponent(message)}`, request.url));
+    return NextResponse.redirect(appUrl(`/social-accounts?error=${encodeURIComponent(message)}`, request));
   }
 }

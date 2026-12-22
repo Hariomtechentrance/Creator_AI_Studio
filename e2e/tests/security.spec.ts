@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { test, expect } from "@playwright/test";
 import { safeRedirectUrl } from "../../src/lib/auth/safeNext";
+import { appUrl, publicOrigin } from "../../src/lib/http/publicUrl";
 import { createOAuthState, parseOAuthState } from "../../src/lib/social/oauthState";
 import { normalizeWebsiteUrl, isPublicIp } from "../../src/lib/web/safeFetch";
 import { notesOf, verifyOrderPayment, verifySubscriptionPayment, verifyWebhookSignature } from "../../src/lib/billing/razorpay";
@@ -24,6 +25,39 @@ test.describe("unit: redirect after sign-in stays on this site", () => {
   });
   test("falls back to the dashboard", () => {
     expect(safeRedirectUrl(null, origin).pathname).toBe("/dashboard");
+  });
+});
+
+test.describe("unit: redirects use the public address, not Render's internal one", () => {
+  // On Render a route handler sees request.url as https://localhost:10000/…
+  const internal = new Request("https://localhost:10000/auth/callback?code=x");
+  let saved: string | undefined;
+  test.beforeAll(() => {
+    saved = process.env.NEXT_PUBLIC_APP_URL;
+  });
+  test.afterAll(() => {
+    if (saved === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+    else process.env.NEXT_PUBLIC_APP_URL = saved;
+  });
+  test("uses NEXT_PUBLIC_APP_URL", () => {
+    process.env.NEXT_PUBLIC_APP_URL = "https://creator-ai-studio-4hkh.onrender.com/";
+    expect(publicOrigin(internal)).toBe("https://creator-ai-studio-4hkh.onrender.com");
+    expect(appUrl("/social-accounts?error=invalid_state", internal).toString()).toBe(
+      "https://creator-ai-studio-4hkh.onrender.com/social-accounts?error=invalid_state",
+    );
+  });
+  test("sign-in redirect stays on the public site", () => {
+    process.env.NEXT_PUBLIC_APP_URL = "https://creator-ai-studio-4hkh.onrender.com";
+    const origin = publicOrigin(internal);
+    expect(safeRedirectUrl("/auth/reset-password", origin).toString()).toBe(
+      "https://creator-ai-studio-4hkh.onrender.com/auth/reset-password",
+    );
+  });
+  test("falls back to the request when the setting is missing or malformed", () => {
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    expect(publicOrigin(internal)).toBe("https://localhost:10000");
+    process.env.NEXT_PUBLIC_APP_URL = "not a url";
+    expect(publicOrigin(internal)).toBe("https://localhost:10000");
   });
 });
 

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { appUrl } from "@/lib/http/publicUrl";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exchangeLinkedInCode, getLinkedInProfile } from "@/lib/social/linkedin";
 import { OAUTH_NONCE_COOKIE } from "@/lib/social/oauthState";
@@ -10,12 +11,12 @@ export async function GET(request: NextRequest) {
   const stateParam = request.nextUrl.searchParams.get("state");
   const errorParam = request.nextUrl.searchParams.get("error");
 
-  if (errorParam) return NextResponse.redirect(new URL(`/social-accounts?error=${encodeURIComponent(errorParam)}`, request.url));
-  if (!code || !stateParam) return NextResponse.redirect(new URL("/social-accounts?error=missing_code", request.url));
+  if (errorParam) return NextResponse.redirect(appUrl(`/social-accounts?error=${encodeURIComponent(errorParam)}`, request));
+  if (!code || !stateParam) return NextResponse.redirect(appUrl("/social-accounts?error=missing_code", request));
 
   // Genuine, fresh state for this flow; same signed-in person; still owner/admin of the business.
   const check = await checkOAuthCallback(request, ["linkedin"]);
-  if (!check.ok) return NextResponse.redirect(new URL(`/social-accounts?error=${check.error}`, request.url));
+  if (!check.ok) return NextResponse.redirect(appUrl(`/social-accounts?error=${check.error}`, request));
   const { state } = check;
 
   try {
@@ -46,11 +47,11 @@ export async function GET(request: NextRequest) {
       { onConflict: "org_id,platform,account_id" },
     );
 
-    const response = NextResponse.redirect(new URL("/social-accounts?connected=linkedin", request.url));
+    const response = NextResponse.redirect(appUrl("/social-accounts?connected=linkedin", request));
     response.cookies.delete(OAUTH_NONCE_COOKIE);
     return response;
   } catch (err) {
     const message = err instanceof Error ? err.message : "connection_failed";
-    return NextResponse.redirect(new URL(`/social-accounts?error=${encodeURIComponent(message)}`, request.url));
+    return NextResponse.redirect(appUrl(`/social-accounts?error=${encodeURIComponent(message)}`, request));
   }
 }

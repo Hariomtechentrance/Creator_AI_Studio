@@ -1,22 +1,23 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { appUrl } from "@/lib/http/publicUrl";
 import { requireOrgAccess, ADMIN_ROLES } from "@/lib/supabase/orgAccess";
 import { getGbpAuthUrl, isGoogleBusinessConfigured } from "@/lib/social/googleBusinessProfile";
 import { createOAuthState, OAUTH_NONCE_COOKIE } from "@/lib/social/oauthState";
 
 export async function GET(request: NextRequest) {
   const orgId = request.nextUrl.searchParams.get("orgId");
-  if (!orgId) return NextResponse.redirect(new URL("/business-profile?error=missing_org", request.url));
+  if (!orgId) return NextResponse.redirect(appUrl("/business-profile?error=missing_org", request));
 
   if (!isGoogleBusinessConfigured()) {
-    return NextResponse.redirect(new URL("/business-profile?error=google_business_not_configured", request.url));
+    return NextResponse.redirect(appUrl("/business-profile?error=google_business_not_configured", request));
   }
 
   // Connecting hands this workspace control of the public listing, so only owners/admins can do it.
   const access = await requireOrgAccess(orgId, ADMIN_ROLES);
   if (!access.ok) {
     const { error } = await access.response.json().catch(() => ({ error: "not_allowed" }));
-    return NextResponse.redirect(new URL(`/business-profile?error=${encodeURIComponent(error ?? "not_allowed")}`, request.url));
+    return NextResponse.redirect(appUrl(`/business-profile?error=${encodeURIComponent(error ?? "not_allowed")}`, request));
   }
 
   const { state, nonce } = createOAuthState(orgId, "gbp", access.userId);
