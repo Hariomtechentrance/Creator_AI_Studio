@@ -72,68 +72,51 @@ export default function NotificationsBell({ userId }: { userId: string | null })
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         <button
-          className="relative p-2 rounded-lg transition-colors"
-          style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}
+          className="relative w-8 h-8 flex items-center justify-center rounded-lg transition-colors hover:bg-white/[0.06]"
+          style={{ background: "rgba(23,23,28,0.035)", border: "1px solid var(--border-light)" }}
+          aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
         >
           <Bell size={15} style={{ color: "var(--text-secondary)" }} />
           {unreadCount > 0 && (
-            <span
-              className="absolute top-1 right-1 w-2 h-2 rounded-full"
-              style={{ background: "#7c3aed" }}
-            />
+            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full pulse-dot" style={{ background: "var(--accent-light)", boxShadow: "0 0 0 2px var(--bg-primary)" }} />
           )}
         </button>
       </DropdownMenu.Trigger>
 
       <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="end"
-          sideOffset={8}
-          className="w-80 rounded-xl p-1.5 z-50"
-          style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)", boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }}
-        >
-          <div className="flex items-center justify-between px-2 py-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Notifications</span>
+        <DropdownMenu.Content align="end" sideOffset={8} className="menu w-[340px] p-1.5">
+          <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2">
+            <span className="text-[13px] font-semibold text-white">Notifications</span>
             {unreadCount > 0 && (
-              <button
-                onClick={handleMarkAllRead}
-                className="flex items-center gap-1 text-[11px] font-semibold"
-                style={{ color: "#a78bfa" }}
-              >
-                <CheckCheck size={11} /> Mark all read
+              <button onClick={handleMarkAllRead} className="flex items-center gap-1 text-[12px] font-medium transition-colors hover:text-white" style={{ color: "var(--accent-text)" }}>
+                <CheckCheck size={12} /> Mark all read
               </button>
             )}
           </div>
 
           {notifications.length === 0 ? (
-            <p className="text-xs px-2 py-4 text-center" style={{ color: "var(--text-muted)" }}>No notifications yet</p>
+            <div className="flex flex-col items-center gap-2 py-8">
+              <span className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "rgba(23,23,28,0.04)", border: "1px solid var(--border)" }}>
+                <Bell size={15} style={{ color: "var(--text-muted)" }} />
+              </span>
+              <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>You&apos;re all caught up</p>
+            </div>
           ) : (
             notifications.map((n) => (
-              <DropdownMenu.Item
-                key={n.id}
-                onSelect={(e) => { e.preventDefault(); handleItemClick(n); }}
-                className="flex items-start gap-2 px-2.5 py-2 rounded-lg text-sm cursor-pointer outline-none transition-colors hover:bg-white/5"
-              >
-                <span
-                  className="w-1.5 h-1.5 rounded-full shrink-0 mt-1.5"
-                  style={{ background: n.is_read ? "transparent" : "#7c3aed" }}
-                />
+              <DropdownMenu.Item key={n.id} onSelect={(e) => { e.preventDefault(); handleItemClick(n); }} className="menu-item items-start">
+                <span className="w-1.5 h-1.5 rounded-full shrink-0 mt-[7px]" style={{ background: n.is_read ? "transparent" : "var(--accent-light)" }} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs" style={{ color: n.is_read ? "var(--text-muted)" : "var(--text-secondary)" }}>{n.title}</p>
-                  <p className="text-[10px] mt-0.5" style={{ color: "var(--text-muted)" }}>{timeAgo(n.created_at)}</p>
+                  <p className="text-[13px] leading-snug" style={{ color: n.is_read ? "var(--text-muted)" : "var(--text-primary)" }}>{n.title}</p>
+                  <p className="text-[11.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>{timeAgo(n.created_at)}</p>
                 </div>
               </DropdownMenu.Item>
             ))
           )}
 
-          <DropdownMenu.Separator style={{ height: 1, background: "var(--border)", margin: "4px 0" }} />
+          <DropdownMenu.Separator className="menu-separator" />
           <DropdownMenu.Item asChild>
-            <Link
-              href="/notifications"
-              className="flex items-center justify-center px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer outline-none transition-colors hover:bg-white/5"
-              style={{ color: "#a78bfa" }}
-            >
-              View all
+            <Link href="/notifications" className="menu-item justify-center text-[12.5px] font-medium">
+              View all notifications
             </Link>
           </DropdownMenu.Item>
         </DropdownMenu.Content>

@@ -3,8 +3,8 @@
 import Header from "@/components/layout/Header";
 import { useState } from "react";
 import {
-  Sparkles, FileText, Camera, Briefcase, ThumbsUp, X as Twitter,
-  Copy, RefreshCw, ChevronDown, Wand2, Hash, AtSign, CalendarClock,
+  PenLine, FileText, Camera, Briefcase, ThumbsUp, X as Twitter, Copy, RefreshCw, ChevronDown, Hash, AtSign, CalendarClock,
+  Image as ImageIcon, Clapperboard, Lightbulb, Megaphone, Mail, Newspaper, MessageCircle,
 } from "lucide-react";
 import { useSessionStore } from "@/store/useSessionStore";
 import { createClient } from "@/lib/supabase/client";
@@ -12,14 +12,14 @@ import { saveGeneratedPost, scheduleContentPost } from "@/lib/supabase/content";
 import type { PlatformContent } from "@/lib/ai/contentGeneration";
 
 const CONTENT_TYPES = [
-  { value: "post", label: "Social Post", icon: "📝" },
-  { value: "caption", label: "Photo Caption", icon: "🖼️" },
-  { value: "reel", label: "Reel Script", icon: "🎬" },
-  { value: "story", label: "Story Ideas", icon: "✨" },
-  { value: "ad", label: "Ad Copy", icon: "📣" },
-  { value: "email", label: "Email / Newsletter", icon: "📧" },
-  { value: "blog", label: "Blog Intro", icon: "📰" },
-  { value: "whatsapp", label: "WhatsApp Message", icon: "💬" },
+  { value: "post", label: "Social Post", icon: FileText },
+  { value: "caption", label: "Photo Caption", icon: ImageIcon },
+  { value: "reel", label: "Reel Script", icon: Clapperboard },
+  { value: "story", label: "Story Ideas", icon: Lightbulb },
+  { value: "ad", label: "Ad Copy", icon: Megaphone },
+  { value: "email", label: "Email / Newsletter", icon: Mail },
+  { value: "blog", label: "Blog Intro", icon: Newspaper },
+  { value: "whatsapp", label: "WhatsApp Message", icon: MessageCircle },
 ];
 
 const PLATFORMS = [
@@ -116,7 +116,7 @@ export default function ContentPage() {
     <div>
       <Header title="Content Studio" />
 
-      <div className="p-6 max-w-7xl mx-auto">
+      <div className="p-4 sm:p-6 max-w-7xl mx-auto">
         <div className="grid lg:grid-cols-5 gap-5">
 
           {/* Left — Input panel */}
@@ -127,7 +127,7 @@ export default function ContentPage() {
               className="rounded-2xl p-4 space-y-3"
               style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}
             >
-              <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Content Type</p>
+              <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Content Type</p>
               <div className="grid grid-cols-2 gap-2">
                 {CONTENT_TYPES.map((t) => (
                   <button
@@ -135,12 +135,12 @@ export default function ContentPage() {
                     onClick={() => setContentType(t.value)}
                     className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-left transition-all"
                     style={{
-                      background: contentType === t.value ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.04)",
-                      border: contentType === t.value ? "1px solid rgba(124,58,237,0.5)" : "1px solid rgba(255,255,255,0.08)",
-                      color: contentType === t.value ? "#c4b5fd" : "var(--text-secondary)",
+                      background: contentType === t.value ? "rgba(104,92,232,0.2)" : "rgba(23,23,28,0.04)",
+                      border: contentType === t.value ? "1px solid rgba(104,92,232,0.5)" : "1px solid rgba(23,23,28,0.08)",
+                      color: contentType === t.value ? "#3a2fa8" : "var(--text-secondary)",
                     }}
                   >
-                    <span>{t.icon}</span> {t.label}
+                    <t.icon size={14} className="shrink-0 opacity-70" /> {t.label}
                   </button>
                 ))}
               </div>
@@ -151,7 +151,7 @@ export default function ContentPage() {
               className="rounded-2xl p-4 space-y-3"
               style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}
             >
-              <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Topic / Brief</p>
+              <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Topic / Brief</p>
               <textarea
                 className="input w-full resize-none text-sm"
                 rows={4}
@@ -167,7 +167,7 @@ export default function ContentPage() {
                       key={ex}
                       onClick={() => setTopic(ex)}
                       className="text-[10px] px-2 py-1 rounded-lg transition-colors"
-                      style={{ background: "rgba(255,255,255,0.06)", color: "var(--text-muted)", border: "1px solid rgba(255,255,255,0.08)" }}
+                      style={{ background: "rgba(23,23,28,0.06)", color: "var(--text-muted)", border: "1px solid rgba(23,23,28,0.08)" }}
                     >
                       {ex.slice(0, 30)}…
                     </button>
@@ -181,7 +181,7 @@ export default function ContentPage() {
               className="rounded-2xl p-4 space-y-3"
               style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}
             >
-              <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Platforms</p>
+              <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Platforms</p>
               <div className="flex flex-wrap gap-2">
                 {PLATFORMS.map((p) => (
                   <button
@@ -189,8 +189,8 @@ export default function ContentPage() {
                     onClick={() => togglePlatform(p.id)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
                     style={{
-                      background: selectedPlatforms.includes(p.id) ? `${p.color}20` : "rgba(255,255,255,0.04)",
-                      border: selectedPlatforms.includes(p.id) ? `1px solid ${p.color}60` : "1px solid rgba(255,255,255,0.08)",
+                      background: selectedPlatforms.includes(p.id) ? `${p.color}20` : "rgba(23,23,28,0.04)",
+                      border: selectedPlatforms.includes(p.id) ? `1px solid ${p.color}60` : "1px solid rgba(23,23,28,0.08)",
                       color: selectedPlatforms.includes(p.id) ? p.color : "var(--text-secondary)",
                     }}
                   >
@@ -199,12 +199,12 @@ export default function ContentPage() {
                 ))}
               </div>
               {selectedPlatforms.includes("instagram") && (
-                <p className="text-[11px] rounded-lg px-2.5 py-2" style={{ background: "rgba(245,158,11,0.1)", color: "#fbbf24", border: "1px solid rgba(245,158,11,0.2)" }}>
+                <p className="text-[11px] rounded-lg px-2.5 py-2" style={{ background: "rgba(245,158,11,0.1)", color: "#a8640c", border: "1px solid rgba(245,158,11,0.2)" }}>
                   Instagram requires an image or video on every post — this generates text only, so Instagram publishing will fail unless you attach media. Use Product Reel or AI Video Pipeline for Instagram-ready posts.
                 </p>
               )}
               <div className="space-y-1.5">
-                <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Tone</p>
+                <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Tone</p>
                 <div className="relative">
                   <select
                     className="input w-full appearance-none pr-8 text-sm"
@@ -221,7 +221,7 @@ export default function ContentPage() {
             </div>
 
             {error && (
-              <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+              <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
                 {error}
               </p>
             )}
@@ -231,14 +231,14 @@ export default function ContentPage() {
               disabled={!topic.trim() || !orgId || selectedPlatforms.length === 0 || generating}
               className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
               style={{
-                background: generating ? "rgba(124,58,237,0.5)" : "linear-gradient(135deg,#7c3aed,#a855f7)",
-                boxShadow: !generating && topic.trim() ? "0 0 25px rgba(124,58,237,0.35)" : "none",
+                background: generating ? "rgba(104,92,232,0.5)" : "linear-gradient(135deg,#685ce8,#6257e6)",
+                boxShadow: !generating && topic.trim() ? "0 0 25px rgba(104,92,232,0.35)" : "none",
               }}
             >
               {generating ? (
                 <><RefreshCw size={15} className="animate-spin" /> Generating content…</>
               ) : (
-                <><Wand2 size={15} /> Generate Content</>
+                <><PenLine size={15} /> Generate Content</>
               )}
             </button>
           </div>
@@ -252,9 +252,9 @@ export default function ContentPage() {
               >
                 <div
                   className="w-16 h-16 rounded-2xl flex items-center justify-center"
-                  style={{ background: "rgba(124,58,237,0.15)", border: "1px solid rgba(124,58,237,0.25)" }}
+                  style={{ background: "rgba(104,92,232,0.15)", border: "1px solid rgba(104,92,232,0.25)" }}
                 >
-                  <Sparkles size={28} className="text-violet-400" />
+                  <PenLine size={28} className="text-violet-400" />
                 </div>
                 <div className="text-center">
                   <p className="text-base font-bold text-white mb-1">AI Content Generator</p>
@@ -280,7 +280,7 @@ export default function ContentPage() {
                         <button
                           onClick={() => handleCopy(v.caption)}
                           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-                          style={{ background: "rgba(255,255,255,0.08)", color: "var(--text-secondary)" }}
+                          style={{ background: "rgba(23,23,28,0.08)", color: "var(--text-secondary)" }}
                         >
                           <Copy size={11} /> {copied ? "Copied!" : "Copy"}
                         </button>
@@ -290,7 +290,7 @@ export default function ContentPage() {
                           {v.caption}
                         </pre>
                       </div>
-                      <div className="px-4 py-3 space-y-2" style={{ borderTop: "1px solid var(--border)", background: "rgba(255,255,255,0.02)" }}>
+                      <div className="px-4 py-3 space-y-2" style={{ borderTop: "1px solid var(--border)", background: "rgba(23,23,28,0.02)" }}>
                         <div className="flex items-center gap-2">
                           <Hash size={12} style={{ color: "var(--text-muted)" }} />
                           <div className="flex flex-wrap gap-1.5">
@@ -315,8 +315,8 @@ export default function ContentPage() {
                   <button
                     onClick={handleSaveDraft}
                     disabled={saving || !!savedPostId}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all disabled:opacity-60"
-                    style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-[#fff] transition-all disabled:opacity-60"
+                    style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}
                   >
                     <FileText size={12} /> {saving ? "Saving…" : savedPostId ? "Saved to Drafts" : "Save to Drafts"}
                   </button>
@@ -333,14 +333,14 @@ export default function ContentPage() {
                         onClick={handleSchedule}
                         disabled={!scheduleDate || scheduling}
                         className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-colors"
-                        style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)", color: "#34d399" }}
+                        style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)", color: "#0e9f6e" }}
                       >
                         <CalendarClock size={12} /> {scheduling ? "Scheduling…" : "Schedule Post"}
                       </button>
                     </>
                   )}
                   {scheduled && (
-                    <span className="text-xs font-semibold" style={{ color: "#34d399" }}>✓ Scheduled — actual posting needs a connected social account (Social Accounts page)</span>
+                    <span className="text-xs font-semibold" style={{ color: "#0e9f6e" }}>✓ Scheduled — actual posting needs a connected social account (Social Accounts page)</span>
                   )}
                 </div>
               </div>

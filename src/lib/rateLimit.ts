@@ -41,6 +41,21 @@ function checkLimitMemory(key: string, max: number, windowMs: number) {
   return { ok: true };
 }
 
+/**
+ * The visitor's IP for rate-limit keys. The edge proxy's own header comes
+ * first: the left end of X-Forwarded-For is whatever the client sent, so on
+ * its own it lets one caller pose as unlimited IPs.
+ */
+export function clientIp(headers: Headers): string {
+  return (
+    headers.get("cf-connecting-ip") ||
+    headers.get("true-client-ip") ||
+    headers.get("x-real-ip") ||
+    headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown"
+  );
+}
+
 export async function checkAndIncrement(key: string, options: RateLimitOptions = {}) {
   const max = options.max ?? DEFAULT_MAX;
   const windowMs = options.windowMs ?? DEFAULT_WINDOW_MS;

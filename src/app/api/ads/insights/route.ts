@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getMetaCampaignInsights } from "@/lib/ads/metaAds";
 import { isUnqualifiedLead } from "@/lib/leads/qualification";
 import { SALES_QUALIFIED_STATUSES } from "@/lib/leads/status";
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
     return Response.json({ error: "This campaign hasn't been launched on Meta yet — no insights to show" }, { status: 400 });
   }
 
-  const { data: accounts } = await supabase.from("social_accounts").select("*").eq("org_id", campaign.org_id).eq("platform", "meta_ads").eq("is_active", true);
+  const { data: accounts } = await createAdminClient().from("social_accounts").select("*").eq("org_id", campaign.org_id).eq("platform", "meta_ads").eq("is_active", true);
   const account = accounts?.[0];
   if (!account?.access_token) return Response.json({ error: "Meta isn't connected for this organization" }, { status: 400 });
 

@@ -1,3 +1,4 @@
+import { fetchPublicBytes } from "@/lib/web/safeFetch";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { writeFile, readFile, unlink } from "node:fs/promises";
@@ -62,9 +63,9 @@ async function getMediaDuration(path: string): Promise<number> {
 }
 
 async function downloadToFile(url: string, outPath: string): Promise<void> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Couldn't download a scene clip (${res.status})`);
-  await writeFile(outPath, Buffer.from(await res.arrayBuffer()));
+  // Clip URLs come from the request body: downloaded with private-network checks (SSRF).
+  const { bytes } = await fetchPublicBytes(url, { maxBytes: 200 * 1024 * 1024, timeoutMs: 120_000 });
+  await writeFile(outPath, bytes);
 }
 
 /**
@@ -182,6 +183,7 @@ export async function POST(request: NextRequest) {
   const { clips, orgId } = body;
   const dims = ASPECT_DIMENSIONS[body.aspectRatio ?? "9:16"] ?? ASPECT_DIMENSIONS["9:16"];
   if (!clips?.length) return Response.json({ error: "At least one clip is required" }, { status: 400 });
+  if (clips.length > 20) return Response.json({ error: "A video can have at most 20 scenes" }, { status: 400 });
 
   const authEnabled = isSupabaseConfigured();
   let userId: string | null = null;

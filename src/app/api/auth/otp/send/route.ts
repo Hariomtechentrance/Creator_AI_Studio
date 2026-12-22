@@ -1,23 +1,39 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { checkAndIncrement } from "@/lib/rateLimit";
+import { normalizePhone } from "@/lib/auth/phone";
+import { allowSmsSend, authErrorMessage } from "@/lib/auth/smsLimits";
+
+/**
+ * Sends a sign-in code to the mobile number of an existing account. It never
+ * creates an account: registration needs an email too, so new people sign up
+ * on /auth/signup and verify their mobile there.
+ */
 export async function POST(request: Request) {
+  let phone: unknown;
+  let captchaToken: unknown;
   try {
-    const { phone } = await request.json();
-    if (!phone) return NextResponse.json({ error: "missing_phone" }, { status: 400 });
-
-    const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "unknown";
-
-    const phoneOk = await checkAndIncrement(phone);
-    const ipOk = await checkAndIncrement(ip);
-    if (!phoneOk.ok || !ipOk.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
-
-    const supabase = await createClient(true);
-    const { error } = await supabase.auth.signInWithOtp({ phone });
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-
-    return NextResponse.json({ ok: true });
+    ({ phone, captchaToken } = await request.json());
   } catch {
-    return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
+  const number = typeof phone === "string" ? normalizePhone(phone) : null;
+  if (!number) {
+    return NextResponse.json({ error: "Enter a valid mobile number, e.g. 98765 43210 or +919876543210" }, { status: 400 });
+  }
+
+  if (!(await allowSmsSend(number, request.headers))) {
+    return NextResponse.json({ error: "Too many codes requested. Try again later." }, { status: 429 });
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    phone: number,
+    options: { shouldCreateUser: false, captchaToken: typeof captchaToken === "string" ? captchaToken : undefined },
+  });
+  if (error) {
+    const { status, error: message } = authErrorMessage(error);
+    return NextResponse.json({ error: message }, { status });
+  }
+
+  return NextResponse.json({ ok: true, phone: number });
 }

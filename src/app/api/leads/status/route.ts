@@ -1,5 +1,6 @@
 import { after, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { sendMetaConversionEvent } from "@/lib/social/metaConversions";
 import { SALES_QUALIFIED_STATUSES } from "@/lib/leads/status";
 import { parseTrackingData } from "@/lib/leads/attribution";
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
 
   if (events.length) {
     const { data: org } = await supabase.from("organizations").select("meta_pixel_id").eq("id", updated.org_id).single();
-    const { data: accounts } = await supabase
+    const { data: accounts } = await createAdminClient()
       .from("social_accounts")
       .select("access_token")
       .eq("org_id", updated.org_id)

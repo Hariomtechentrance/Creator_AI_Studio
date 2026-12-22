@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { drawableText } from "@/lib/ads/typography";
 
 /**
  * Renders a clean, on-brand ad creative deterministically from text — no
@@ -11,7 +12,9 @@ export async function renderAdCardPng(input: {
   highlights: string[];
   footerLine?: string;
 }): Promise<Buffer> {
-  const { headline, highlights, footerLine } = input;
+  const headline = drawableText(input.headline);
+  const highlights = input.highlights.map(drawableText).filter(Boolean);
+  const footerLine = input.footerLine ? drawableText(input.footerLine) : undefined;
 
   // Wraps at a width that still fits 1080px after a font-size drop for
   // longer headlines, rather than silently truncating overflow lines.

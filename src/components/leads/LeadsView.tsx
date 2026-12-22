@@ -165,7 +165,7 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
     <div>
       <Header title="Leads" />
 
-      <div className="p-6 space-y-5 max-w-7xl mx-auto">
+      <div className="p-4 sm:p-6 space-y-5 max-w-7xl mx-auto">
 
         {/* Top bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
@@ -196,8 +196,8 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
             </button>
             <button
               onClick={() => setAddOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold text-white"
-              style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold text-[#fff]"
+              style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}
             >
               <Plus size={13} /> Add Lead
             </button>
@@ -205,18 +205,18 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
         </div>
 
         {importSummary && (
-          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(16,185,129,0.1)", color: "#34d399", border: "1px solid rgba(16,185,129,0.2)" }}>
+          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(16,185,129,0.1)", color: "#0e9f6e", border: "1px solid rgba(16,185,129,0.2)" }}>
             {importSummary}
           </p>
         )}
         {importError && (
-          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
             {importError}
           </p>
         )}
 
         {statusError && (
-          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
             {statusError}
           </p>
         )}
@@ -233,9 +233,9 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
               onClick={() => setFilterQuality(q.id)}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold"
               style={{
-                background: filterQuality === q.id ? "rgba(124,58,237,0.2)" : "var(--bg-card)",
-                border: `1px solid ${filterQuality === q.id ? "rgba(124,58,237,0.5)" : "var(--border)"}`,
-                color: filterQuality === q.id ? "#c4b5fd" : "var(--text-secondary)",
+                background: filterQuality === q.id ? "rgba(104,92,232,0.2)" : "var(--bg-card)",
+                border: `1px solid ${filterQuality === q.id ? "rgba(104,92,232,0.5)" : "var(--border)"}`,
+                color: filterQuality === q.id ? "#3a2fa8" : "var(--text-secondary)",
               }}
             >
               {q.label}
@@ -269,12 +269,12 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
         </div>
 
         {/* List */}
-        <div className="rounded-2xl overflow-hidden" style={{ border: "1px solid var(--border)" }}>
-          <table className="w-full">
+        <div className="rounded-2xl overflow-x-auto" style={{ border: "1px solid var(--border)" }}>
+          <table className="w-full min-w-[720px]">
             <thead>
-              <tr style={{ borderBottom: "1px solid var(--border)", background: "rgba(255,255,255,0.03)" }}>
+              <tr style={{ borderBottom: "1px solid var(--border)", background: "rgba(23,23,28,0.03)" }}>
                 {["Lead", "Contact", "Source", "Status", "AI Score", "Added"].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                  <th key={h} className="text-left px-4 py-3 text-[11px] font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>
                     {h}
                   </th>
                 ))}
@@ -298,8 +298,8 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-                        style={{ background: "linear-gradient(135deg,#7c3aed,#6366f1)" }}
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-[#fff] shrink-0"
+                        style={{ background: "linear-gradient(135deg,#685ce8,#7a6ff5)" }}
                       >
                         {(lead.name || lead.email || "?")[0].toUpperCase()}
                       </div>
@@ -307,7 +307,7 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
                         <p className="text-sm font-semibold text-white flex items-center gap-1.5">
                           {lead.name || "Unnamed"}
                           {isUnqualifiedLead(lead.tags) && (
-                            <span className="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase" style={{ background: "rgba(239,68,68,0.15)", color: "#f87171" }}>
+                            <span className="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase" style={{ background: "rgba(239,68,68,0.15)", color: "#d9363e" }}>
                               {lead.tags.includes(LEAD_TAG_SPAM) ? "Spam?" : "Not a fit"}
                             </span>
                           )}
@@ -369,7 +369,7 @@ export default function LeadsView({ orgId, userId, initialLeads, members }: Lead
         {/* AI insights bar */}
         <div
           className="rounded-xl p-3.5 flex items-center gap-3"
-          style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.2)" }}
+          style={{ background: "rgba(104,92,232,0.08)", border: "1px solid rgba(104,92,232,0.2)" }}
         >
           <Star size={15} className="text-violet-400 shrink-0" />
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>

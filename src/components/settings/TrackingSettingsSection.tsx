@@ -61,16 +61,16 @@ export default function TrackingSettingsSection({ org, canManage }: { org: Organ
       ) : (
         <>
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>GTM Container ID</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-1.5" style={{ color: "var(--text-secondary)" }}>GTM Container ID</label>
             <input className="input" placeholder="GTM-XXXXXXX" value={gtmContainerId} onChange={(e) => setGtmContainerId(e.target.value)} />
           </div>
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>GA4 Measurement ID</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-1.5" style={{ color: "var(--text-secondary)" }}>GA4 Measurement ID</label>
             <input className="input" placeholder="G-XXXXXXXXXX" value={ga4MeasurementId} onChange={(e) => setGa4MeasurementId(e.target.value)} />
             <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Only loaded directly on your landing pages if no GTM Container ID is set above — otherwise fire it as a GA4 tag inside GTM, so pageviews aren&apos;t double-counted.</p>
           </div>
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>GA4 API Secret</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-1.5" style={{ color: "var(--text-secondary)" }}>GA4 API Secret</label>
             <input
               className="input"
               type="password"
@@ -81,12 +81,12 @@ export default function TrackingSettingsSection({ org, canManage }: { org: Organ
             <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>From GA4 Admin → Data Streams → your stream → Measurement Protocol API secrets. Lets leads report server-side as real conversions.</p>
           </div>
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Meta Pixel ID</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-1.5" style={{ color: "var(--text-secondary)" }}>Meta Pixel ID</label>
             <input className="input" placeholder="123456789012345" value={metaPixelId} onChange={(e) => setMetaPixelId(e.target.value)} />
             <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Sends Lead events to Meta via your already-connected Meta Ads login — no separate access token needed.</p>
           </div>
-          {error && <p className="text-sm" style={{ color: "#f87171" }}>{error}</p>}
-          {saved && !error && <p className="text-sm" style={{ color: "#34d399" }}>Saved.</p>}
+          {error && <p className="text-sm" style={{ color: "#d9363e" }}>{error}</p>}
+          {saved && !error && <p className="text-sm" style={{ color: "#0e9f6e" }}>Saved.</p>}
           <button onClick={handleSave} disabled={saving} className="btn-primary px-5 py-2.5">
             {saving ? <span className="spinner" /> : "Save Tracking Settings"}
           </button>

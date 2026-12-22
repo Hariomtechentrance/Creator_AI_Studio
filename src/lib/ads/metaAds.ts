@@ -75,7 +75,10 @@ export function pickBestInterest(query: string, candidates: MetaInterestResult[]
     let score = 0;
     if (name === q) score += 10;
     else if (name.includes(q) || q.includes(name)) score += 5;
-    score += qTokens.filter((t) => name.includes(t)).length * 2;
+    const matched = qTokens.filter((t) => name.includes(t)).length;
+    score += matched * 2;
+    // Sharing one word isn't a match: "Business owner" must not become "Business model".
+    if (score < 5 && qTokens.length > 1 && matched * 2 <= qTokens.length) continue;
     if (score === 0) continue;
     const better = score > bestScore || (score === bestScore && (c.audienceSizeLowerBound ?? 0) > (best?.audienceSizeLowerBound ?? 0));
     if (better) {
@@ -558,10 +561,157 @@ export async function updateMetaCampaignStatus(accessToken: string, campaignId: 
   if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't update campaign status on Meta");
 }
 
+/**
+ * Starts or stops delivery. This app creates the campaign, ad set and ad all
+ * PAUSED, so switching only the campaign on leaves the ad set off and nothing
+ * runs (what happened to a real campaign in Dec 2026). Starting therefore
+ * switches on the ad set and, unless `keepAdPaused`, the ad too. Stopping only
+ * needs the campaign.
+ */
+export async function setMetaCampaignDelivery(
+  accessToken: string,
+  ids: { campaignId: string; adSetId?: string | null; adId?: string | null },
+  status: "ACTIVE" | "PAUSED",
+  options: { keepAdPaused?: boolean } = {},
+): Promise<void> {
+  if (status === "PAUSED") {
+    await updateMetaCampaignStatus(accessToken, ids.campaignId, "PAUSED");
+    return;
+  }
+  // Children first, so the campaign never runs with an empty ad set in between.
+  if (ids.adId && !options.keepAdPaused) await updateMetaAdStatus(accessToken, ids.adId, "ACTIVE");
+  if (ids.adSetId) await updateMetaObjectStatus(accessToken, ids.adSetId, "ACTIVE", "Couldn't switch on the ad set on Meta");
+  await updateMetaCampaignStatus(accessToken, ids.campaignId, "ACTIVE");
+}
+
+/** Sets when an ad set stops delivering, so a test can't keep spending after its planned days. */
+export async function setMetaAdSetEndTime(accessToken: string, adSetId: string, endsAt: Date): Promise<void> {
+  const body = new URLSearchParams({ end_time: String(Math.floor(endsAt.getTime() / 1000)), access_token: accessToken });
+  const res = await fetch(`${GRAPH_URL}/${adSetId}`, { method: "POST", body });
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't set the ad set's end date on Meta");
+}
+
+async function updateMetaObjectStatus(accessToken: string, id: string, status: "ACTIVE" | "PAUSED", failure: string): Promise<void> {
+  const body = new URLSearchParams({ status, access_token: accessToken });
+  const res = await fetch(`${GRAPH_URL}/${id}`, { method: "POST", body });
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error?.message ?? failure);
+}
+
+export interface MetaDeliveryStatus {
+  campaign: string | null;
+  adSet: string | null;
+  ad: string | null;
+  /** Meta's reasons when the ad was rejected. */
+  adReviewFeedback: string | null;
+  /** When the ad set (or campaign) stops, ISO. */
+  endsAt: string | null;
+  startedAt: string | null;
+}
+
+/** Live on/off state of a campaign this app built (effective_status: what Meta is really doing). */
+export async function getMetaDeliveryStatus(accessToken: string, ids: { campaignId: string; adSetId?: string | null; adId?: string | null }): Promise<MetaDeliveryStatus> {
+  const read = async (id: string, fields: string) => {
+    const res = await fetch(`${GRAPH_URL}/${id}?${new URLSearchParams({ fields, access_token: accessToken })}`);
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't read the campaign's status on Meta");
+    return data as Record<string, unknown>;
+  };
+  const [campaign, adSet, ad] = await Promise.all([
+    read(ids.campaignId, "effective_status,start_time,stop_time"),
+    ids.adSetId ? read(ids.adSetId, "effective_status,start_time,end_time") : Promise.resolve(null),
+    ids.adId ? read(ids.adId, "effective_status,ad_review_feedback") : Promise.resolve(null),
+  ]);
+  const feedback = ad?.ad_review_feedback as { global?: Record<string, string> } | undefined;
+  return {
+    campaign: (campaign.effective_status as string) ?? null,
+    adSet: (adSet?.effective_status as string) ?? null,
+    ad: (ad?.effective_status as string) ?? null,
+    adReviewFeedback: feedback?.global ? Object.values(feedback.global).join(" ").slice(0, 500) : null,
+    endsAt: ((adSet?.end_time ?? campaign.stop_time) as string | undefined) ?? null,
+    startedAt: ((adSet?.start_time ?? campaign.start_time) as string | undefined) ?? null,
+  };
+}
+
+/** IDs of the ads in a Meta campaign that are live right now (effective_status ACTIVE). */
+export async function listActiveMetaAdIds(accessToken: string, campaignId: string): Promise<string[]> {
+  const params = new URLSearchParams({ fields: "id,effective_status", limit: "200", access_token: accessToken });
+  const res = await fetch(`${GRAPH_URL}/${campaignId}/ads?${params}`);
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't list the campaign's ads on Meta");
+  return ((data.data ?? []) as Array<{ id: string; effective_status?: string }>).filter((a) => a.effective_status === "ACTIVE").map((a) => a.id);
+}
+
 /** Updates the daily budget on the ad set actually carrying it (campaigns created by this app don't use campaign-level budget — see createMetaAdSet). */
 export async function updateMetaAdSetBudget(accessToken: string, adSetId: string, dailyBudgetInr: number): Promise<void> {
   const body = new URLSearchParams({ daily_budget: String(Math.round(dailyBudgetInr * 100)), access_token: accessToken });
   const res = await fetch(`${GRAPH_URL}/${adSetId}`, { method: "POST", body });
   const data = await res.json();
   if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't update the budget on Meta");
+}
+
+/** Pauses or resumes one ad (not the whole campaign) — used by approved AI recommendations. */
+export async function updateMetaAdStatus(accessToken: string, adId: string, status: "ACTIVE" | "PAUSED"): Promise<void> {
+  const body = new URLSearchParams({ status, access_token: accessToken });
+  const res = await fetch(`${GRAPH_URL}/${adId}`, { method: "POST", body });
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't update the ad on Meta");
+}
+
+export interface MetaAdDailyRow {
+  adId: string;
+  adName: string;
+  adSetId: string;
+  date: string;
+  impressions: number;
+  clicks: number;
+  spend: number;
+  reach: number;
+  frequency: number;
+  landingPageViews: number;
+  metaLeads: number;
+}
+
+/**
+ * Per-ad, per-day results for one campaign (`since`/`until` are YYYY-MM-DD,
+ * in the ad account's time zone). This is what the daily review compares
+ * week over week — getMetaCampaignInsights only has lifetime totals.
+ */
+export async function getMetaAdDailyInsights(accessToken: string, campaignId: string, since: string, until: string): Promise<MetaAdDailyRow[]> {
+  const rows: MetaAdDailyRow[] = [];
+  let url: string | null =
+    `${GRAPH_URL}/${campaignId}/insights?` +
+    new URLSearchParams({
+      level: "ad",
+      time_increment: "1",
+      time_range: JSON.stringify({ since, until }),
+      fields: "ad_id,ad_name,adset_id,impressions,clicks,spend,reach,frequency,actions",
+      limit: "500",
+      access_token: accessToken,
+    }).toString();
+
+  while (url) {
+    const res: Response = await fetch(url);
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error?.message ?? "Couldn't fetch daily ad insights");
+    for (const row of (data.data ?? []) as Array<Record<string, unknown>>) {
+      const actions = row.actions as Array<{ action_type?: string; value?: string }> | undefined;
+      rows.push({
+        adId: String(row.ad_id ?? ""),
+        adName: String(row.ad_name ?? ""),
+        adSetId: String(row.adset_id ?? ""),
+        date: String(row.date_start ?? ""),
+        impressions: Number(row.impressions ?? 0),
+        clicks: Number(row.clicks ?? 0),
+        spend: Number(row.spend ?? 0),
+        reach: Number(row.reach ?? 0),
+        frequency: Number(row.frequency ?? 0),
+        landingPageViews: actionValue(actions, ["landing_page_view", "omni_landing_page_view"]),
+        metaLeads: actionValue(actions, ["lead", "offsite_conversion.fb_pixel_lead", "onsite_conversion.lead_grouped"]),
+      });
+    }
+    url = data.paging?.next ?? null;
+  }
+  return rows;
 }

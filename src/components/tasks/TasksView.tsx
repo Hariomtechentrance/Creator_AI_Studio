@@ -72,7 +72,7 @@ export default function TasksView({ orgId, userId, initialTasks, leads, members 
   return (
     <div>
       <Header title="Tasks" />
-      <div className="p-6 space-y-5 max-w-4xl mx-auto">
+      <div className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
           <div className="flex-1 flex gap-2">
             <input
@@ -85,8 +85,8 @@ export default function TasksView({ orgId, userId, initialTasks, leads, members 
             <button
               onClick={handleCreate}
               disabled={creating || !title.trim()}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white shrink-0"
-              style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-[#fff] shrink-0"
+              style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}
             >
               {creating ? <span className="spinner w-3 h-3" /> : <Plus size={13} />} Add
             </button>
@@ -100,9 +100,9 @@ export default function TasksView({ orgId, userId, initialTasks, leads, members 
               onClick={() => setFilter(f)}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors"
               style={{
-                background: filter === f ? "rgba(124,58,237,0.2)" : "var(--bg-card)",
-                border: filter === f ? "1px solid rgba(124,58,237,0.4)" : "1px solid var(--border)",
-                color: filter === f ? "#c4b5fd" : "var(--text-secondary)",
+                background: filter === f ? "rgba(104,92,232,0.2)" : "var(--bg-card)",
+                border: filter === f ? "1px solid rgba(104,92,232,0.4)" : "1px solid var(--border)",
+                color: filter === f ? "#3a2fa8" : "var(--text-secondary)",
               }}
             >
               {f}

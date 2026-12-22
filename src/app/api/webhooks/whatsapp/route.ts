@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "crypto";
 import type { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseWhatsAppWebhook, sendWhatsAppMessage } from "@/lib/social/whatsapp";
@@ -21,8 +22,31 @@ export async function GET(request: NextRequest) {
   return new Response("Forbidden", { status: 403 });
 }
 
+/**
+ * Meta signs every delivery with the app secret (X-Hub-Signature-256:
+ * sha256=<hmac of the raw body>). Without this check anyone could post a fake
+ * "inbound message" and make us create leads, spend AI credits, and send
+ * WhatsApp messages to any number from the business's account.
+ */
+function hasValidSignature(rawBody: string, header: string | null): boolean {
+  const secret = process.env.WHATSAPP_APP_SECRET || process.env.META_APP_SECRET;
+  if (!secret || !header?.startsWith("sha256=")) return false;
+  const expected = Buffer.from(createHmac("sha256", secret).update(rawBody, "utf8").digest("hex"), "hex");
+  const given = Buffer.from(header.slice("sha256=".length), "hex");
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
 export async function POST(request: NextRequest) {
-  const payload = await request.json().catch(() => null);
+  const rawBody = await request.text();
+  if (!hasValidSignature(rawBody, request.headers.get("x-hub-signature-256"))) {
+    return Response.json({ error: "Invalid signature" }, { status: 401 });
+  }
+  let payload: unknown = null;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    payload = null;
+  }
   const inbound = payload ? parseWhatsAppWebhook(payload) : null;
   if (!inbound) return Response.json({ received: true }); // delivery receipts etc. — nothing to do
 

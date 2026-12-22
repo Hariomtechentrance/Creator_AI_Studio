@@ -2,15 +2,15 @@
 
 import Header from "@/components/layout/Header";
 import { useRef, useState } from "react";
-import { Video, Upload, Download, Wand2, X } from "lucide-react";
+import { Video, Upload, Download, PenLine, X } from "lucide-react";
 import { resizeImageFile } from "@/lib/image";
 
 const PROVIDERS = [
   { id: "kling", name: "Kling 1.6", badge: "30s Ready", cost: 20, maxDuration: 10, desc: "High-fidelity, up to 30s clips", color: "#f59e0b", requiresImage: false },
   { id: "luma", name: "Luma Dream Machine", badge: "Popular", cost: 20, maxDuration: 9, desc: "Smooth photorealistic motion", color: "#06b6d4", requiresImage: false },
   { id: "ltx", name: "LTX 2.3", badge: "Free", cost: 0, maxDuration: 10, desc: "Free community GPU — slower, can be queued or unavailable", color: "#84cc16", requiresImage: false },
-  { id: "wan", name: "Wan 2.1 (Colab)", badge: "Free · Real AI", cost: 0, maxDuration: 6, desc: "Real AI video on your own free Colab GPU — needs the notebook running, see colab/", color: "#38bdf8", requiresImage: false },
-  { id: "kenburns", name: "Ken Burns", badge: "Free · Local", cost: 0, maxDuration: 10, desc: "Pan/zoom effect on your photo — instant, runs on this machine, no AI motion", color: "#f472b6", requiresImage: true },
+  { id: "wan", name: "Wan 2.1 (Colab)", badge: "Free · Real AI", cost: 0, maxDuration: 6, desc: "Real AI video on your own free Colab GPU — needs the notebook running, see colab/", color: "#0b84c2", requiresImage: false },
+  { id: "kenburns", name: "Ken Burns", badge: "Free · Local", cost: 0, maxDuration: 10, desc: "Pan/zoom effect on your photo — instant, runs on this machine, no AI motion", color: "#2c60d8", requiresImage: true },
 ];
 
 const CAMERAS = ["None", "Pan Left", "Pan Right", "Zoom In", "Zoom Out", "Orbit Left", "Orbit Right", "Tilt Up", "Tilt Down", "Crane Up"];
@@ -97,8 +97,8 @@ export default function VideoGenerationPage() {
                 onClick={() => setMode(m)}
                 className="flex-1 py-2.5 text-sm font-semibold transition-all capitalize"
                 style={{
-                  background: mode === m ? "rgba(124,58,237,0.2)" : "transparent",
-                  color: mode === m ? "#a78bfa" : "var(--text-muted)",
+                  background: mode === m ? "rgba(104,92,232,0.2)" : "transparent",
+                  color: mode === m ? "#4c40c8" : "var(--text-muted)",
                 }}
               >
                 {m === "text" ? "Text to Video" : "Image to Video"}
@@ -108,7 +108,7 @@ export default function VideoGenerationPage() {
 
           {/* Providers */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>AI Provider</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>AI Provider</label>
             <div className="space-y-2">
               {PROVIDERS.map((p) => (
                 <button
@@ -116,8 +116,8 @@ export default function VideoGenerationPage() {
                   onClick={() => { setProvider(p.id); setDuration(Math.min(duration, p.maxDuration)); if (p.requiresImage) setMode("image"); }}
                   className="w-full text-left p-3 rounded-xl border transition-all"
                   style={{
-                    background: provider === p.id ? "rgba(124,58,237,0.12)" : "var(--bg-card)",
-                    borderColor: provider === p.id ? "rgba(124,58,237,0.5)" : "var(--border)",
+                    background: provider === p.id ? "rgba(104,92,232,0.12)" : "var(--bg-card)",
+                    borderColor: provider === p.id ? "rgba(104,92,232,0.5)" : "var(--border)",
                   }}
                 >
                   <div className="flex items-center justify-between mb-0.5">
@@ -126,7 +126,7 @@ export default function VideoGenerationPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-xs" style={{ color: "var(--text-muted)" }}>{p.desc}</span>
-                    <span className="text-xs font-medium" style={{ color: "#fbbf24" }}>{p.cost}cr</span>
+                    <span className="text-xs font-medium" style={{ color: "#a8640c" }}>{p.cost}cr</span>
                   </div>
                 </button>
               ))}
@@ -136,7 +136,7 @@ export default function VideoGenerationPage() {
           {/* Duration */}
           <div>
             <div className="flex justify-between mb-2">
-              <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Duration</label>
+              <label className="text-xs font-semibold tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>Duration</label>
               <span className="text-sm font-bold text-white">{duration}s</span>
             </div>
             <input
@@ -155,7 +155,7 @@ export default function VideoGenerationPage() {
 
           {/* Camera motion */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Camera Motion</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Camera Motion</label>
             <div className="flex flex-wrap gap-1.5">
               {CAMERAS.map((c) => (
                 <button
@@ -163,9 +163,9 @@ export default function VideoGenerationPage() {
                   onClick={() => setCamera(c)}
                   className="px-2.5 py-1 rounded-lg text-xs border transition-all"
                   style={{
-                    background: camera === c ? "rgba(124,58,237,0.15)" : "transparent",
-                    borderColor: camera === c ? "rgba(124,58,237,0.5)" : "var(--border)",
-                    color: camera === c ? "#a78bfa" : "var(--text-muted)",
+                    background: camera === c ? "rgba(104,92,232,0.15)" : "transparent",
+                    borderColor: camera === c ? "rgba(104,92,232,0.5)" : "var(--border)",
+                    color: camera === c ? "#4c40c8" : "var(--text-muted)",
                   }}
                 >
                   {c}
@@ -178,7 +178,7 @@ export default function VideoGenerationPage() {
           <div className="rounded-xl p-3 text-xs" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)" }}>
             <div className="flex justify-between">
               <span style={{ color: "var(--text-muted)" }}>Cost</span>
-              <span style={{ color: "#fbbf24" }} className="font-bold">{sel.cost} credits</span>
+              <span style={{ color: "#a8640c" }} className="font-bold">{sel.cost} credits</span>
             </div>
             <div className="flex justify-between mt-1">
               <span style={{ color: "var(--text-muted)" }}>Est. time</span>
@@ -206,12 +206,12 @@ export default function VideoGenerationPage() {
                     <button
                       onClick={clearImage}
                       className="absolute top-2 right-2 p-1.5 rounded-lg"
-                      style={{ background: "rgba(0,0,0,0.7)" }}
+                      style={{ background: "rgba(255,255,255,0.92)", boxShadow: "0 1px 3px rgba(0,0,0,0.15)" }}
                       title="Remove image"
                     >
                       <X size={13} className="text-white" />
                     </button>
-                    <div className="absolute bottom-0 inset-x-0 px-2 py-1 truncate text-[10px]" style={{ background: "rgba(0,0,0,0.7)", color: "var(--text-muted)" }}>
+                    <div className="absolute bottom-0 inset-x-0 px-2 py-1 truncate text-[10px]" style={{ background: "rgba(255,255,255,0.9)", color: "var(--text-secondary)" }}>
                       {imageName}
                     </div>
                   </div>
@@ -223,8 +223,8 @@ export default function VideoGenerationPage() {
                     onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFileSelect(e.dataTransfer.files?.[0] ?? null); }}
                     className="border-2 border-dashed rounded-xl p-6 flex flex-col items-center gap-2 cursor-pointer transition-colors"
                     style={{
-                      borderColor: dragOver ? "rgba(124,58,237,0.6)" : "var(--border)",
-                      background: dragOver ? "rgba(124,58,237,0.08)" : "transparent",
+                      borderColor: dragOver ? "rgba(104,92,232,0.6)" : "var(--border)",
+                      background: dragOver ? "rgba(104,92,232,0.08)" : "transparent",
                       color: "var(--text-muted)",
                     }}
                   >
@@ -269,7 +269,7 @@ export default function VideoGenerationPage() {
               </div>
             ) : error ? (
               <div className="text-center max-w-sm">
-                <p className="text-sm font-semibold" style={{ color: "#f87171" }}>{error}</p>
+                <p className="text-sm font-semibold" style={{ color: "#d9363e" }}>{error}</p>
               </div>
             ) : videoUrl ? (
               <div className="w-full max-w-2xl space-y-4">
@@ -286,7 +286,7 @@ export default function VideoGenerationPage() {
                     <Download size={15} /> Download
                   </a>
                   <button className="btn-secondary px-6" onClick={() => setVideoUrl("")}>
-                    <Wand2 size={15} /> Generate Another
+                    <PenLine size={15} /> Generate Another
                   </button>
                 </div>
               </div>

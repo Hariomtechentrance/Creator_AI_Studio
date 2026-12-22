@@ -21,7 +21,21 @@ async function getPageData(): Promise<{ orgId: string | null; userId: string | n
   return { orgId: org.id, userId: user.id, campaigns };
 }
 
-export default async function CampaignsPage() {
-  const { orgId, userId, campaigns } = await getPageData();
-  return <CampaignsView orgId={orgId} userId={userId} initialCampaigns={campaigns} />;
+export interface CampaignBrief {
+  prompt: string;
+  recommendationId: string | null;
+  planPhaseKey: string | null;
+}
+
+/** ?prompt=…&rec=…&phase=… opens the builder with a brief from the plan or a "launch next" suggestion. */
+function briefFrom(sp: { [key: string]: string | string[] | undefined }): CampaignBrief | null {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
+  const prompt = one(sp.prompt)?.trim();
+  if (!prompt) return null;
+  return { prompt: prompt.slice(0, 1500), recommendationId: one(sp.rec), planPhaseKey: one(sp.phase) };
+}
+
+export default async function CampaignsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+  const [{ orgId, userId, campaigns }, sp] = await Promise.all([getPageData(), searchParams]);
+  return <CampaignsView orgId={orgId} userId={userId} initialCampaigns={campaigns} brief={briefFrom(sp)} />;
 }

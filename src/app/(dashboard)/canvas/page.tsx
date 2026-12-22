@@ -2,7 +2,7 @@
 
 import Header from "@/components/layout/Header";
 import { useEffect, useRef, useState } from "react";
-import { Layers, Eraser, Paintbrush, Sparkles, Download, Upload, Undo2, Redo2, ZoomIn, ZoomOut, Move, Square, Circle, Type } from "lucide-react";
+import { Layers, Eraser, Paintbrush, PenLine, Download, Upload, Undo2, Redo2, ZoomIn, ZoomOut, Move, Square, Circle, Type } from "lucide-react";
 
 const TOOLS = [
   { id: "select", icon: Move, label: "Select" },
@@ -28,10 +28,10 @@ export default function CanvasPage() {
     if (!canvasRef.current) return;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#1a1a2e";
+    ctx.fillStyle = "#eeedf5";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     // Draw grid
-    ctx.strokeStyle = "rgba(124,58,237,0.08)";
+    ctx.strokeStyle = "rgba(104,92,232,0.08)";
     ctx.lineWidth = 1;
     for (let x = 0; x < canvas.width; x += 40) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
@@ -40,7 +40,7 @@ export default function CanvasPage() {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
     }
     // Center text
-    ctx.fillStyle = "rgba(124,58,237,0.15)";
+    ctx.fillStyle = "rgba(104,92,232,0.15)";
     ctx.font = "bold 18px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("Drop an image or use Generate to start", canvas.width / 2, canvas.height / 2);
@@ -63,9 +63,9 @@ export default function CanvasPage() {
               title={label}
               className="w-10 h-10 rounded-xl flex items-center justify-center transition-all"
               style={{
-                background: tool === id ? "rgba(124,58,237,0.2)" : "transparent",
-                color: tool === id ? "#a78bfa" : "var(--text-muted)",
-                border: tool === id ? "1px solid rgba(124,58,237,0.4)" : "1px solid transparent",
+                background: tool === id ? "rgba(104,92,232,0.2)" : "transparent",
+                color: tool === id ? "#4c40c8" : "var(--text-muted)",
+                border: tool === id ? "1px solid rgba(104,92,232,0.4)" : "1px solid transparent",
               }}
             >
               <Icon size={16} />
@@ -82,7 +82,7 @@ export default function CanvasPage() {
         </div>
 
         {/* Canvas area */}
-        <div className="flex-1 overflow-hidden relative flex items-center justify-center" style={{ background: "#0d0d14" }}>
+        <div className="flex-1 overflow-hidden relative flex items-center justify-center" style={{ background: "#f6f5f1" }}>
           <div className="relative">
             <canvas
               ref={canvasRef}
@@ -108,7 +108,7 @@ export default function CanvasPage() {
         >
           {/* Mode */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Mode</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Mode</label>
             <div className="grid grid-cols-3 gap-1">
               {(["inpaint", "outpaint", "generate"] as const).map((m) => (
                 <button
@@ -116,9 +116,9 @@ export default function CanvasPage() {
                   onClick={() => setMode(m)}
                   className="py-2 rounded-lg text-xs font-semibold capitalize border transition-all"
                   style={{
-                    background: mode === m ? "rgba(124,58,237,0.15)" : "var(--bg-card)",
-                    borderColor: mode === m ? "rgba(124,58,237,0.5)" : "var(--border)",
-                    color: mode === m ? "#a78bfa" : "var(--text-muted)",
+                    background: mode === m ? "rgba(104,92,232,0.15)" : "var(--bg-card)",
+                    borderColor: mode === m ? "rgba(104,92,232,0.5)" : "var(--border)",
+                    color: mode === m ? "#4c40c8" : "var(--text-muted)",
                   }}
                 >
                   {m}
@@ -129,16 +129,16 @@ export default function CanvasPage() {
 
           {/* Model */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>AI Model</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>AI Model</label>
             {INPAINT_MODELS.map((m) => (
               <button
                 key={m}
                 onClick={() => setInpaintModel(m)}
                 className="w-full text-left px-3 py-2 rounded-lg text-sm border mb-1 transition-all"
                 style={{
-                  background: inpaintModel === m ? "rgba(124,58,237,0.1)" : "transparent",
-                  borderColor: inpaintModel === m ? "rgba(124,58,237,0.4)" : "var(--border)",
-                  color: inpaintModel === m ? "#a78bfa" : "var(--text-secondary)",
+                  background: inpaintModel === m ? "rgba(104,92,232,0.1)" : "transparent",
+                  borderColor: inpaintModel === m ? "rgba(104,92,232,0.4)" : "var(--border)",
+                  color: inpaintModel === m ? "#4c40c8" : "var(--text-secondary)",
                 }}
               >
                 {m}
@@ -149,7 +149,7 @@ export default function CanvasPage() {
           {/* Brush size */}
           <div>
             <div className="flex justify-between mb-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Brush Size</label>
+              <label className="text-xs font-semibold tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>Brush Size</label>
               <span className="text-xs font-bold text-white">{brushSize}px</span>
             </div>
             <input type="range" min={5} max={100} value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))} className="w-full accent-violet-500" />
@@ -157,7 +157,7 @@ export default function CanvasPage() {
 
           {/* Prompt */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>AI Prompt</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>AI Prompt</label>
             <textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -176,7 +176,7 @@ export default function CanvasPage() {
             disabled={!prompt.trim() || loading}
             className="btn-primary w-full justify-center py-3"
           >
-            {loading ? <span className="spinner" /> : <><Sparkles size={14} /> Apply AI</>}
+            {loading ? <span className="spinner" /> : <><PenLine size={14} /> Apply AI</>}
           </button>
 
           <button className="btn-secondary w-full justify-center">
@@ -190,7 +190,7 @@ export default function CanvasPage() {
             </div>
             {["Background", "AI Layer 1", "Mask"].map((l, i) => (
               <div key={l} className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs" style={{ background: "var(--bg-hover)" }}>
-                <div className="w-3 h-3 rounded-sm" style={{ background: ["#7c3aed", "#06b6d4", "rgba(255,255,255,0.3)"][i] }} />
+                <div className="w-3 h-3 rounded-sm" style={{ background: ["#685ce8", "#06b6d4", "rgba(23,23,28,0.3)"][i] }} />
                 <span style={{ color: "var(--text-secondary)" }}>{l}</span>
               </div>
             ))}

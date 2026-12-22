@@ -1,20 +1,19 @@
 import type { NextRequest } from "next/server";
-import { getGbpContext } from "@/lib/social/gbpServerContext";
+import { requireGbpAccount } from "@/lib/gbp/access";
+import { gbpToken } from "@/lib/gbp/service";
 import { computeGbpScore } from "@/lib/seo/gbpScore";
 
-export const maxDuration = 40; // scores several Google endpoints + fetches the website
+export const maxDuration = 60;
 
-// The 21-factor "how optimized is my Business Profile" score + ranked to-dos.
+/** How complete and well-kept the profile is, as a 0-100 score with ranked to-dos. */
 export async function GET(request: NextRequest) {
-  const accountId = request.nextUrl.searchParams.get("accountId");
-  if (!accountId) return Response.json({ error: "accountId is required" }, { status: 400 });
-
-  const resolved = await getGbpContext(accountId);
-  if (!resolved.ok) return Response.json({ error: resolved.error }, { status: resolved.status });
+  const access = await requireGbpAccount(request.nextUrl.searchParams.get("accountId"));
+  if (!access.ok) return access.response;
 
   try {
-    const score = await computeGbpScore(resolved.ctx.accessToken, resolved.ctx.locationResource);
-    return Response.json({ ...score, accountName: resolved.ctx.accountName });
+    const token = await gbpToken(access.admin, access.account);
+    const score = await computeGbpScore(token, access.account.account_id);
+    return Response.json({ ...score, accountName: access.account.account_name ?? "" });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : "Couldn't compute score" }, { status: 502 });
   }

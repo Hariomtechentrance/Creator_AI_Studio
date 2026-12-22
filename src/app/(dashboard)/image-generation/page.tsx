@@ -2,7 +2,7 @@
 
 import Header from "@/components/layout/Header";
 import { useRef, useState } from "react";
-import { Sparkles, Download, Heart, RotateCcw, Settings2, ChevronDown, AlertCircle, Wand2, Upload, X } from "lucide-react";
+import { PenLine, Download, Heart, RotateCcw, Settings2, ChevronDown, AlertCircle, Upload, X } from "lucide-react";
 import { IMAGE_MODELS } from "@/lib/models";
 import { resizeImageFile } from "@/lib/image";
 import { useSessionStore } from "@/store/useSessionStore";
@@ -187,7 +187,7 @@ export default function ImageGenerationPage() {
         >
           {/* Reference image upload */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>
               Reference Image <span className="normal-case font-normal" style={{ color: "var(--text-muted)" }}>— optional, edit a photo</span>
             </label>
 
@@ -206,12 +206,12 @@ export default function ImageGenerationPage() {
                 <button
                   onClick={clearRefImage}
                   className="absolute top-2 right-2 p-1.5 rounded-lg"
-                  style={{ background: "rgba(0,0,0,0.7)" }}
+                  style={{ background: "rgba(255,255,255,0.92)", boxShadow: "0 1px 3px rgba(0,0,0,0.15)" }}
                   title="Remove reference image"
                 >
                   <X size={13} className="text-white" />
                 </button>
-                <div className="absolute bottom-0 inset-x-0 px-2 py-1 truncate text-[10px]" style={{ background: "rgba(0,0,0,0.7)", color: "var(--text-muted)" }}>
+                <div className="absolute bottom-0 inset-x-0 px-2 py-1 truncate text-[10px]" style={{ background: "rgba(255,255,255,0.9)", color: "var(--text-secondary)" }}>
                   {refImageName}
                 </div>
               </div>
@@ -223,8 +223,8 @@ export default function ImageGenerationPage() {
                 onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFileSelect(e.dataTransfer.files?.[0] ?? null); }}
                 className="w-full py-6 rounded-xl border-2 border-dashed flex flex-col items-center gap-1.5 transition-colors"
                 style={{
-                  borderColor: dragOver ? "rgba(124,58,237,0.6)" : "var(--border)",
-                  background: dragOver ? "rgba(124,58,237,0.08)" : "var(--bg-card)",
+                  borderColor: dragOver ? "rgba(104,92,232,0.6)" : "var(--border)",
+                  background: dragOver ? "rgba(104,92,232,0.08)" : "var(--bg-card)",
                 }}
               >
                 <Upload size={16} style={{ color: "var(--text-muted)" }} />
@@ -235,7 +235,7 @@ export default function ImageGenerationPage() {
             {refImage && (
               <div className="mt-3">
                 <div className="flex justify-between mb-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Prompt Influence</label>
+                  <label className="text-xs font-semibold tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>Prompt Influence</label>
                   <span className="text-xs font-bold text-white">{Math.round(strength * 100)}%</span>
                 </div>
                 <input
@@ -256,7 +256,7 @@ export default function ImageGenerationPage() {
 
           {/* Model selector */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Model</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Model</label>
             <div className="space-y-1.5">
               {MODELS.map((m) => (
                 <button
@@ -264,8 +264,8 @@ export default function ImageGenerationPage() {
                   onClick={() => setModel(m.id)}
                   className="w-full text-left p-3 rounded-xl border transition-all"
                   style={{
-                    background: model === m.id ? "rgba(124,58,237,0.12)" : "var(--bg-card)",
-                    borderColor: model === m.id ? "rgba(124,58,237,0.5)" : "var(--border)",
+                    background: model === m.id ? "rgba(104,92,232,0.12)" : "var(--bg-card)",
+                    borderColor: model === m.id ? "rgba(104,92,232,0.5)" : "var(--border)",
                   }}
                 >
                   <div className="flex items-center justify-between mb-0.5">
@@ -283,7 +283,7 @@ export default function ImageGenerationPage() {
 
           {/* Aspect ratio */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Aspect Ratio</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Aspect Ratio</label>
             <div className="grid grid-cols-3 gap-1.5">
               {RATIOS.map((r) => (
                 <button
@@ -291,9 +291,9 @@ export default function ImageGenerationPage() {
                   onClick={() => setRatio(r.label)}
                   className="py-2 rounded-lg text-xs font-semibold border transition-all"
                   style={{
-                    background: ratio === r.label ? "rgba(124,58,237,0.15)" : "var(--bg-card)",
-                    borderColor: ratio === r.label ? "rgba(124,58,237,0.5)" : "var(--border)",
-                    color: ratio === r.label ? "#a78bfa" : "var(--text-secondary)",
+                    background: ratio === r.label ? "rgba(104,92,232,0.15)" : "var(--bg-card)",
+                    borderColor: ratio === r.label ? "rgba(104,92,232,0.5)" : "var(--border)",
+                    color: ratio === r.label ? "#4c40c8" : "var(--text-secondary)",
                   }}
                 >
                   {r.label}
@@ -304,7 +304,7 @@ export default function ImageGenerationPage() {
 
           {/* Style */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Style Preset</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Style Preset</label>
             <div className="flex flex-wrap gap-1.5">
               {STYLES.map((s) => (
                 <button
@@ -312,9 +312,9 @@ export default function ImageGenerationPage() {
                   onClick={() => setStyle(s)}
                   className="px-2.5 py-1 rounded-lg text-xs border transition-all"
                   style={{
-                    background: style === s ? "rgba(124,58,237,0.15)" : "transparent",
-                    borderColor: style === s ? "rgba(124,58,237,0.5)" : "var(--border)",
-                    color: style === s ? "#a78bfa" : "var(--text-muted)",
+                    background: style === s ? "rgba(104,92,232,0.15)" : "transparent",
+                    borderColor: style === s ? "rgba(104,92,232,0.5)" : "var(--border)",
+                    color: style === s ? "#4c40c8" : "var(--text-muted)",
                   }}
                 >
                   {s}
@@ -325,8 +325,8 @@ export default function ImageGenerationPage() {
 
           {/* Count */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>
-              Images to generate: <span style={{ color: "white" }}>{count}</span>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>
+              Images to generate: <span style={{ color: "var(--text-primary)" }}>{count}</span>
             </label>
             <div className="flex gap-2">
               {[1, 2, 4].map((n) => (
@@ -335,9 +335,9 @@ export default function ImageGenerationPage() {
                   onClick={() => setCount(n)}
                   className="flex-1 py-2 rounded-lg text-sm font-bold border transition-all"
                   style={{
-                    background: count === n ? "rgba(124,58,237,0.15)" : "var(--bg-card)",
-                    borderColor: count === n ? "rgba(124,58,237,0.5)" : "var(--border)",
-                    color: count === n ? "#a78bfa" : "var(--text-secondary)",
+                    background: count === n ? "rgba(104,92,232,0.15)" : "var(--bg-card)",
+                    borderColor: count === n ? "rgba(104,92,232,0.5)" : "var(--border)",
+                    color: count === n ? "#4c40c8" : "var(--text-secondary)",
                   }}
                 >
                   {n}
@@ -364,7 +364,7 @@ export default function ImageGenerationPage() {
               ].map(({ label, value, set, min, max }) => (
                 <div key={label}>
                   <div className="flex justify-between mb-1.5">
-                    <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>{label}</label>
+                    <label className="text-xs font-semibold tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>{label}</label>
                     <span className="text-xs font-bold text-white">{value}</span>
                   </div>
                   <input
@@ -384,7 +384,7 @@ export default function ImageGenerationPage() {
           <div className="rounded-xl p-3 text-xs" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)" }}>
             <div className="flex justify-between">
               <span style={{ color: "var(--text-muted)" }}>Cost per generation</span>
-              <span style={{ color: "#fbbf24" }} className="font-bold">{selectedModel.cost * count} credits</span>
+              <span style={{ color: "#a8640c" }} className="font-bold">{selectedModel.cost * count} credits</span>
             </div>
             <div className="flex justify-between mt-1">
               <span style={{ color: "var(--text-muted)" }}>Your balance</span>
@@ -414,7 +414,7 @@ export default function ImageGenerationPage() {
                 disabled={!prompt.trim() || loading}
                 className="btn-primary absolute right-2 bottom-2 px-4 py-2 text-sm"
               >
-                {loading ? <span className="spinner w-4 h-4" /> : <><Sparkles size={14} /> {refImage ? "Edit" : "Generate"}</>}
+                {loading ? <span className="spinner w-4 h-4" /> : <><PenLine size={14} /> {refImage ? "Edit" : "Generate"}</>}
               </button>
             </div>
             <input
@@ -426,7 +426,7 @@ export default function ImageGenerationPage() {
             {/* Example prompts */}
             <div>
               <p className="text-xs mb-2 flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}>
-                <Wand2 size={11} /> Prompt ideas — click to use
+                <PenLine size={11} /> Prompt ideas — click to use
               </p>
               <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none" style={{ scrollbarWidth: "none" }}>
                 {EXAMPLE_PROMPTS.map((p, i) => (
@@ -435,9 +435,9 @@ export default function ImageGenerationPage() {
                     onClick={() => setPrompt(p)}
                     className="shrink-0 px-3 py-1.5 rounded-lg text-xs border transition-all whitespace-nowrap"
                     style={{
-                      background: prompt === p ? "rgba(124,58,237,0.15)" : "var(--bg-card)",
-                      borderColor: prompt === p ? "rgba(124,58,237,0.5)" : "var(--border)",
-                      color: prompt === p ? "#a78bfa" : "var(--text-muted)",
+                      background: prompt === p ? "rgba(104,92,232,0.15)" : "var(--bg-card)",
+                      borderColor: prompt === p ? "rgba(104,92,232,0.5)" : "var(--border)",
+                      color: prompt === p ? "#4c40c8" : "var(--text-muted)",
                       maxWidth: 260,
                       overflow: "hidden",
                       textOverflow: "ellipsis",
@@ -474,7 +474,7 @@ export default function ImageGenerationPage() {
                   <div className="flex items-center gap-3">
                     <p className="text-sm font-medium text-white">{images.length} image{images.length > 1 ? "s" : ""} generated</p>
                     {provider && (
-                      <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: "rgba(124,58,237,0.15)", border: "1px solid rgba(124,58,237,0.3)", color: "#a78bfa" }}>
+                      <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: "rgba(104,92,232,0.15)", border: "1px solid rgba(104,92,232,0.3)", color: "#4c40c8" }}>
                         via {provider}
                       </span>
                     )}
@@ -519,7 +519,7 @@ export default function ImageGenerationPage() {
                         </button>
                       </div>
                       <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <span className="text-xs px-2 py-0.5 rounded-md font-medium" style={{ background: "rgba(0,0,0,0.7)", color: "var(--text-muted)" }}>
+                        <span className="text-xs px-2 py-0.5 rounded-md font-medium" style={{ background: "rgba(255,255,255,0.9)", color: "var(--text-secondary)" }}>
                           #{i + 1}
                         </span>
                       </div>
@@ -529,7 +529,7 @@ export default function ImageGenerationPage() {
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center h-full gap-4" style={{ color: "var(--text-muted)" }}>
-                <Sparkles size={56} className="opacity-20" />
+                <PenLine size={56} className="opacity-20" />
                 <div className="text-center">
                   <p className="text-lg font-semibold" style={{ color: "var(--text-secondary)" }}>Your images appear here</p>
                   <p className="text-sm mt-1">Pick a prompt idea above or write your own, then click Generate</p>

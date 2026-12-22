@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { Sparkles, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { LogoMark } from "@/components/layout/LogoMark";
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-[#090a10] text-gray-200">
+    <div className="min-h-screen text-gray-200">
       {/* Header */}
-      <header className="border-b border-white/10 bg-black/40 backdrop-blur-md sticky top-0 z-50">
+      <header className="border-b border-white/10 glass sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center text-white">
-              <Sparkles size={16} />
-            </div>
+            <LogoMark size={30} />
             <div>
               <span className="text-sm font-bold text-white">Deployra CreatorAI</span>
               <span className="text-[10px] block text-violet-400">by Deployra.in</span>
@@ -44,7 +43,7 @@ export default function TermsPage() {
 
           <h2 className="text-lg font-bold text-white pt-4">2. Description of Services & AI Copilot</h2>
           <p>
-            Deployra CreatorAI provides tools for AI-powered copywriting (Claude 3.5 Sonnet / 3.7 Copilot), video rendering, social post generation, and automated advertising campaign creation on Meta (Facebook, Instagram) and Google Ads. Deployra supplies backend model access so that users do not need individual accounts or API subscriptions with AI providers.
+            Deployra CreatorAI provides tools for AI-powered copywriting (Anthropic Claude), video rendering, social post generation, and automated advertising campaign creation on Meta (Facebook, Instagram) and Google Ads. Deployra supplies backend model access so that users do not need individual accounts or API subscriptions with AI providers.
           </p>
 
           <h2 className="text-lg font-bold text-white pt-4">3. Ad Spend, Wallets & Meta Billing</h2>

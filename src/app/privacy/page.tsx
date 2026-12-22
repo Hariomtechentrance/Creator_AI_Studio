@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { Sparkles, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { LogoMark } from "@/components/layout/LogoMark";
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-[#090a10] text-gray-200">
+    <div className="min-h-screen text-gray-200">
       {/* Header */}
-      <header className="border-b border-white/10 bg-black/40 backdrop-blur-md sticky top-0 z-50">
+      <header className="border-b border-white/10 glass sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center text-white">
-              <Sparkles size={16} />
-            </div>
+            <LogoMark size={30} />
             <div>
               <span className="text-sm font-bold text-white">Deployra CreatorAI</span>
               <span className="text-[10px] block text-violet-400">by Deployra.in</span>
@@ -43,7 +42,7 @@ export default function PrivacyPage() {
           <ul className="list-disc pl-6 space-y-2">
             <li><strong>Account Data:</strong> Name, business email, business profile information, and organization settings.</li>
             <li><strong>Social & Ad Integrations:</strong> OAuth tokens for connected Facebook Pages, Instagram Professional accounts, LinkedIn Profiles, and Google Ads accounts to facilitate post publishing and ad campaign orchestration.</li>
-            <li><strong>Billing Data:</strong> Payment transaction references processed through encrypted payment gateways (e.g. Stripe). We do not store raw credit card numbers.</li>
+            <li><strong>Billing Data:</strong> Payment transaction references processed through encrypted payment gateways (Razorpay). We do not store raw credit card numbers.</li>
             <li><strong>AI Prompt & Campaign Input:</strong> Creative instructions, product descriptions, target audience choices, and campaign goals processed by our backend AI models.</li>
           </ul>
 
@@ -60,7 +59,7 @@ export default function PrivacyPage() {
 
           <h2 className="text-lg font-bold text-white pt-4">4. Third-Party Service Providers</h2>
           <p>
-            We integrate with trusted enterprise providers including Anthropic (Claude API), Meta Platforms Inc. (Graph & Marketing APIs), Google Cloud, and Stripe. Your prompt data is transmitted securely over HTTPS and is never sold to data brokers.
+            We integrate with trusted enterprise providers including Anthropic (Claude API), Meta Platforms Inc. (Graph & Marketing APIs), Google Cloud, and Razorpay. Your prompt data is transmitted securely over HTTPS and is never sold to data brokers.
           </p>
 
           <h2 className="text-lg font-bold text-white pt-4">5. Contact Information</h2>

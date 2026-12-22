@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Select from "@radix-ui/react-select";
-import { X, Mail, Phone, MapPin, ClipboardList, Building2, Star, Trash2, Tag, UserCircle2, ChevronDown, Check, Sparkles, Plus, CalendarClock, CheckCircle2, Circle, Megaphone } from "lucide-react";
+import { X, Mail, Phone, MapPin, ClipboardList, Building2, Star, Trash2, Tag, UserCircle2, ChevronDown, Check, PenLine, Plus, CalendarClock, CheckCircle2, Circle, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getLeadNotes, addLeadNote, deleteLead, updateLeadTags, assignLead } from "@/lib/supabase/leads";
 import { getTasksForLead, createTask, updateTaskStatus } from "@/lib/supabase/tasks";
@@ -186,7 +186,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
   return (
     <Dialog.Root open={!!lead} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50" style={{ background: "rgba(0,0,0,0.6)" }} />
+        <Dialog.Overlay className="fixed inset-0 z-50" style={{ background: "rgba(23,23,28,0.28)" }} />
         <Dialog.Content
           className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-lg rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto"
           style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)" }}
@@ -213,7 +213,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
 
           {formAnswers.length > 0 && (
             <div className="rounded-xl p-3 space-y-1.5" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-              <p className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+              <p className="text-xs font-semibold tracking-[0.01em] flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
                 <ClipboardList size={12} /> Form details
               </p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
@@ -229,7 +229,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
 
           {attributionRows.length > 0 && (
             <div className="rounded-xl p-3 space-y-1.5" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-              <p className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+              <p className="text-xs font-semibold tracking-[0.01em] flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
                 <Megaphone size={12} /> Where this lead came from
               </p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
@@ -243,7 +243,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
             </div>
           )}
 
-          <div className="flex items-center gap-2 rounded-xl p-3" style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.2)" }}>
+          <div className="flex items-center gap-2 rounded-xl p-3" style={{ background: "rgba(104,92,232,0.08)", border: "1px solid rgba(104,92,232,0.2)" }}>
             <Star size={14} style={{ color: "#f59e0b" }} />
             <div className="min-w-0">
               <p className="text-sm font-bold text-white">AI Score: {lead.ai_score}/100</p>
@@ -254,20 +254,20 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
           {/* AI lead summary */}
           <div className="rounded-xl p-3 space-y-2" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
-                <Sparkles size={12} className="text-violet-400" /> AI Summary
+              <p className="text-xs font-semibold tracking-[0.01em] flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+                <PenLine size={12} className="text-violet-400" /> AI Summary
               </p>
               <button onClick={handleGenerateSummary} disabled={aiLoading} className="btn-secondary px-2.5 py-1 text-[11px]">
                 {aiLoading ? <span className="spinner w-3 h-3" /> : insights.summary ? "Regenerate" : "Generate"}
               </button>
             </div>
-            {aiError && <p className="text-xs" style={{ color: "#f87171" }}>{aiError}</p>}
+            {aiError && <p className="text-xs" style={{ color: "#d9363e" }}>{aiError}</p>}
             {insights.summary ? (
               <div className="space-y-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
                 <p>{insights.summary}</p>
                 {insights.next_action && <p><strong className="text-white">Next:</strong> {insights.next_action}</p>}
                 {insights.risk_flag && (
-                  <p className="rounded-lg px-2 py-1" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171" }}>⚠ {insights.risk_flag}</p>
+                  <p className="rounded-lg px-2 py-1" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e" }}>⚠ {insights.risk_flag}</p>
                 )}
               </div>
             ) : (
@@ -276,7 +276,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Status</label>
+            <label className="block text-xs font-semibold mb-1.5 tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>Status</label>
             <span className="inline-block px-2.5 py-1 rounded-lg text-xs font-bold" style={{ background: statusMeta.bg, color: statusMeta.color }}>
               {statusMeta.label}
             </span>
@@ -285,7 +285,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
 
           {/* Assignment */}
           <div>
-            <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+            <label className="block text-xs font-semibold mb-1.5 tracking-[0.01em] flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
               <UserCircle2 size={12} /> Assigned to
             </label>
             <Select.Root value={lead.assigned_to ?? "unassigned"} onValueChange={handleAssign}>
@@ -325,7 +325,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
 
           {/* Tags */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+            <label className="block text-xs font-semibold tracking-[0.01em] flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
               <Tag size={12} /> Tags
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -333,7 +333,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
                 <span
                   key={tag}
                   className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold"
-                  style={{ background: "rgba(124,58,237,0.15)", color: "#c4b5fd" }}
+                  style={{ background: "rgba(104,92,232,0.15)", color: "#3a2fa8" }}
                 >
                   {tag}
                   <button onClick={() => handleRemoveTag(tag)} className="hover:text-white"><X size={10} /></button>
@@ -354,7 +354,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
 
           {/* Tasks */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+            <label className="block text-xs font-semibold tracking-[0.01em] flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
               <CalendarClock size={12} /> Tasks & Reminders
             </label>
             <div className="flex gap-2">
@@ -388,7 +388,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Notes</label>
+            <label className="block text-xs font-semibold tracking-[0.01em]" style={{ color: "var(--text-secondary)" }}>Notes</label>
             <div className="flex gap-2">
               <input
                 className="input flex-1"
@@ -401,7 +401,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
                 {saving ? <span className="spinner w-4 h-4" /> : "Add"}
               </button>
             </div>
-            {error && <p className="text-xs" style={{ color: "#f87171" }}>{error}</p>}
+            {error && <p className="text-xs" style={{ color: "#d9363e" }}>{error}</p>}
             <div className="space-y-2 max-h-40 overflow-y-auto">
               {notes.map((n) => (
                 <div key={n.id} className="rounded-lg p-2.5 text-sm" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
@@ -416,7 +416,7 @@ export default function LeadDetailDialog({ lead, onOpenChange, orgId, userId, me
           <button
             onClick={handleDelete}
             className="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
-            style={{ color: "#f87171" }}
+            style={{ color: "#d9363e" }}
           >
             <Trash2 size={13} /> Delete lead
           </button>

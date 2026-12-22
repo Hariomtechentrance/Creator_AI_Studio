@@ -3,6 +3,10 @@
 import Header from "@/components/layout/Header";
 import { Check, Zap, Crown } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSessionStore } from "@/store/useSessionStore";
+import { CREDIT_PACKS, PAID_PLANS, formatInr, isPaidPlan, type PaidPlanId } from "@/lib/billing/catalog";
+import { openCheckout, type CheckoutStart } from "@/lib/billing/checkoutClient";
 
 const PLANS = [
   {
@@ -23,17 +27,16 @@ const PLANS = [
       "Community gallery",
     ],
     cta: "Current Plan",
-    disabled: true,
   },
   {
     id: "apprentice",
     name: "Apprentice",
-    price: 12,
+    price: PAID_PLANS.apprentice.priceInr,
     period: "month",
-    credits: 8500,
+    credits: PAID_PLANS.apprentice.credits,
     description: "For creators who generate regularly",
     badge: null,
-    color: "#06b6d4",
+    color: "#3d6be3",
     features: [
       "8,500 credits / month",
       "Priority generation queue",
@@ -43,18 +46,16 @@ const PLANS = [
       "API access",
     ],
     cta: "Upgrade to Apprentice",
-    disabled: false,
-    priceId: process.env.NEXT_PUBLIC_STRIPE_APPRENTICE_PRICE_ID,
   },
   {
     id: "artisan",
     name: "Artisan",
-    price: 24,
+    price: PAID_PLANS.artisan.priceInr,
     period: "month",
-    credits: 25000,
+    credits: PAID_PLANS.artisan.credits,
     description: "For professional creators & studios",
     badge: "Most Popular",
-    color: "#7c3aed",
+    color: "#5b4fe0",
     features: [
       "25,000 credits / month",
       "Fastest generation queue",
@@ -65,18 +66,16 @@ const PLANS = [
       "Priority support",
     ],
     cta: "Upgrade to Artisan",
-    disabled: false,
-    priceId: process.env.NEXT_PUBLIC_STRIPE_ARTISAN_PRICE_ID,
   },
   {
     id: "maestro",
     name: "Maestro",
-    price: 48,
+    price: PAID_PLANS.maestro.priceInr,
     period: "month",
-    credits: 60000,
+    credits: PAID_PLANS.maestro.credits,
     description: "For power users and agencies",
     badge: "Best Value",
-    color: "#f59e0b",
+    color: "#a8640c",
     features: [
       "60,000 credits / month",
       "Dedicated generation queue",
@@ -88,18 +87,7 @@ const PLANS = [
       "24/7 priority support",
     ],
     cta: "Upgrade to Maestro",
-    disabled: false,
-    priceId: process.env.NEXT_PUBLIC_STRIPE_MAESTRO_PRICE_ID,
   },
-];
-
-const CREDIT_PACKS = [
-  { id: "pack-1k", credits: 1000, price: 5, bonus: 0 },
-  { id: "pack-5k", credits: 5000, price: 20, bonus: 10 },
-  { id: "pack-15k", credits: 15000, price: 50, bonus: 20 },
-  { id: "pack-50k", credits: 50000, price: 150, bonus: 30 },
-  { id: "pack-growth-10k", credits: 20000, price: 120, bonus: 25, label: "₹10,000 Growth Pack" },
-  { id: "pack-perf-25k", credits: 60000, price: 300, bonus: 35, label: "₹25,000 Performance Pack" },
 ];
 
 const CAMPAIGN_PLANS = [
@@ -109,7 +97,7 @@ const CAMPAIGN_PLANS = [
     priceInr: "₹10,000",
     priceUsd: "$120",
     period: "month",
-    color: "#8b5cf6",
+    color: "#7a6ff5",
     badge: "Recommended for SMBs",
     description: "Complete hands-off social content & Meta ad campaign powered by Claude",
     features: [
@@ -117,7 +105,7 @@ const CAMPAIGN_PLANS = [
       "8 High-retention Video Reel Scripts & Hook Directions",
       "10-Day Meta Ads Awareness / Lead Campaign Setup (₹500/day)",
       "20,000 AI Platform Tokens included",
-      "Direct Claude 3.5 Sonnet access inside CreatorAI Studio",
+      "Direct Claude access inside CreatorAI Studio",
       "No direct Anthropic subscription or API keys needed",
       "One-click Publish to Facebook & Instagram",
     ],
@@ -147,7 +135,7 @@ const CAMPAIGN_PLANS = [
     priceInr: "₹25,000",
     priceUsd: "$300",
     period: "month",
-    color: "#ec4899",
+    color: "#3563d9",
     badge: "Mobile Apps",
     description: "Optimized for iOS & Android app downloads and installs",
     features: [
@@ -175,29 +163,50 @@ const CREDIT_COSTS = [
 ];
 
 export default function PricingPage() {
+  const router = useRouter();
+  const profile = useSessionStore((st) => st.profile);
+  const currentPlan = profile?.plan ?? "free";
+  const hasPaidPlan = currentPlan !== "free" && !!profile?.razorpay_subscription_id;
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [loadingPack, setLoadingPack] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
-  const handleUpgrade = async (planId: string, priceId: string | undefined) => {
-    if (!priceId) {
-      setError("This plan isn't configured yet — add its Stripe price ID to .env.local");
-      return;
-    }
-    setLoadingPlan(planId);
+  /** Server creates the order/subscription, Razorpay takes the payment, server confirms and credits it. */
+  const pay = async (payload: { planId: PaidPlanId } | { packId: string }) => {
     setError("");
+    setNotice("");
+    const res = await fetch("/api/billing/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const start = (await res.json()) as CheckoutStart & { error?: string };
+    if (!res.ok) throw new Error(start.error ?? "Couldn't start the payment");
+
+    const result = await openCheckout(start);
+    if (!result) return; // window closed without paying
+
+    const verify = await fetch("/api/billing/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(result),
+    });
+    const data = await verify.json();
+    if (!verify.ok) {
+      throw new Error(data.error ?? "We couldn't confirm the payment. If money was taken, your credits will appear within a few minutes.");
+    }
+    if (data.status === "pending") setNotice("Payment received. Your credits will appear in a minute.");
+    else if ("planId" in payload) setNotice(`You're on the ${PAID_PLANS[payload.planId].name} plan. Your credits have been added.`);
+    else setNotice(`Payment received. ${Number(data.credits ?? 0).toLocaleString("en-IN")} credits added.`);
+    router.refresh();
+  };
+
+  const handleUpgrade = async (planId: PaidPlanId) => {
+    setLoadingPlan(planId);
     try {
-      const res = await fetch("/api/billing/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ priceId }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? "Couldn't start checkout");
-        return;
-      }
-      window.location.assign(data.url);
+      await pay({ planId });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't reach the server");
     } finally {
@@ -207,19 +216,8 @@ export default function PricingPage() {
 
   const handleBuyPack = async (packId: string) => {
     setLoadingPack(packId);
-    setError("");
     try {
-      const res = await fetch("/api/billing/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packId }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? "Couldn't start checkout");
-        return;
-      }
-      window.location.assign(data.url);
+      await pay({ packId });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't reach the server");
     } finally {
@@ -227,10 +225,28 @@ export default function PricingPage() {
     }
   };
 
+  const handleCancel = async () => {
+    if (!window.confirm("Cancel your plan? It stays active until the end of the month you've paid for.")) return;
+    setCancelling(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/billing/cancel", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't cancel");
+      setNotice(data.message);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't reach the server");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   return (
     <div>
       <Header title="Plans & Credits" />
-      <div className="p-6 max-w-6xl mx-auto space-y-12">
+      <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-12">
 
         {/* Header */}
         <div className="text-center space-y-3">
@@ -241,8 +257,13 @@ export default function PricingPage() {
         </div>
 
         {error && (
-          <p className="text-sm text-center rounded-lg px-3 py-2 max-w-md mx-auto" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+          <p className="text-sm text-center rounded-lg px-3 py-2 max-w-md mx-auto" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
             {error}
+          </p>
+        )}
+        {notice && (
+          <p className="text-sm text-center rounded-lg px-3 py-2 max-w-md mx-auto" style={{ background: "rgba(14,159,110,0.1)", color: "#0e9f6e", border: "1px solid rgba(14,159,110,0.2)" }}>
+            {notice}
           </p>
         )}
 
@@ -252,21 +273,21 @@ export default function PricingPage() {
             <div
               key={plan.id}
               className="card relative flex flex-col"
-              style={plan.badge ? { borderColor: plan.color, boxShadow: `0 0 30px ${plan.color}25` } : {}}
+              style={plan.badge ? { borderColor: "var(--ink)", boxShadow: "var(--shadow-lg)" } : {}}
             >
               {plan.badge && (
                 <div
-                  className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-xs font-bold text-white"
-                  style={{ background: `linear-gradient(135deg,${plan.color},${plan.color}cc)` }}
+                  className="absolute -top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full text-[11px] font-semibold text-[#fff] whitespace-nowrap"
+                  style={{ background: "var(--ink)" }}
                 >
                   {plan.id === "maestro" ? <><Crown size={11} className="inline mr-1" />{plan.badge}</> : plan.badge}
                 </div>
               )}
 
               <div className="mb-4">
-                <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: plan.color }}>{plan.name}</p>
+                <p className="text-xs font-bold tracking-[0.01em] mb-1" style={{ color: plan.color }}>{plan.name}</p>
                 <div className="flex items-end gap-1 mb-1">
-                  <span className="text-4xl font-black text-white">${plan.price}</span>
+                  <span className="text-4xl font-black text-white">{formatInr(plan.price)}</span>
                   {plan.price > 0 && <span className="text-sm pb-1" style={{ color: "var(--text-muted)" }}>/{plan.period}</span>}
                 </div>
                 <p className="text-xs" style={{ color: "var(--text-muted)" }}>{plan.description}</p>
@@ -288,23 +309,37 @@ export default function PricingPage() {
                 ))}
               </ul>
 
-              <button
-                disabled={plan.disabled || loadingPlan === plan.id}
-                onClick={() => handleUpgrade(plan.id, plan.priceId)}
-                className={plan.disabled ? "btn-secondary w-full justify-center py-3 opacity-60 cursor-not-allowed" : "btn-primary w-full justify-center py-3"}
-                style={!plan.disabled ? { background: `linear-gradient(135deg,${plan.color},${plan.color}cc)` } : {}}
-              >
-                {loadingPlan === plan.id ? <span className="spinner" /> : plan.cta}
-              </button>
+              {(() => {
+                const isCurrent = plan.id === currentPlan;
+                const unavailable = isCurrent || !isPaidPlan(plan.id);
+                return (
+                  <button
+                    disabled={unavailable || loadingPlan === plan.id}
+                    onClick={() => isPaidPlan(plan.id) && handleUpgrade(plan.id)}
+                    className={unavailable ? "btn-secondary w-full justify-center py-3 opacity-60 cursor-not-allowed" : plan.badge ? "btn-primary w-full justify-center py-3" : "btn-secondary w-full justify-center py-3"}
+                  >
+                    {loadingPlan === plan.id ? <span className="spinner" /> : isCurrent ? "Current plan" : isPaidPlan(plan.id) ? plan.cta : "Free plan"}
+                  </button>
+                );
+              })()}
             </div>
           ))}
         </div>
 
+        {hasPaidPlan && isPaidPlan(currentPlan) && (
+          <p className="text-sm text-center -mt-6" style={{ color: "var(--text-muted)" }}>
+            You&apos;re on the {PAID_PLANS[currentPlan].name} plan, billed {formatInr(PAID_PLANS[currentPlan].priceInr)} a month through Razorpay.{" "}
+            <button onClick={handleCancel} disabled={cancelling} className="underline underline-offset-2 hover:opacity-80" style={{ color: "var(--text-secondary)" }}>
+              {cancelling ? "Cancelling…" : "Cancel plan"}
+            </button>
+          </p>
+        )}
+
         {/* Full Growth & Campaign Accelerator Packages (Claude Powered) */}
         <div className="space-y-6 pt-4">
           <div className="text-center space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-violet-400 bg-violet-950/40 px-3 py-1 rounded-full border border-violet-800/40">
-              🚀 Claude Copilot Campaign Packages
+            <span className="text-xs font-bold tracking-[0.01em] text-violet-400 bg-violet-950/40 px-3 py-1 rounded-full border border-violet-800/40">
+              Claude Copilot Campaign Packages
             </span>
             <h2 className="text-3xl font-black text-white">Full-Service Growth Packages</h2>
             <p className="text-sm max-w-2xl mx-auto" style={{ color: "var(--text-secondary)" }}>
@@ -321,7 +356,7 @@ export default function PricingPage() {
               >
                 {pkg.badge && (
                   <div
-                    className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-xs font-bold text-white shadow-md"
+                    className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-xs font-bold text-[#fff] shadow-md"
                     style={{ background: pkg.color }}
                   >
                     {pkg.badge}
@@ -329,7 +364,7 @@ export default function PricingPage() {
                 )}
                 <div>
                   <div className="mb-4">
-                    <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: pkg.color }}>{pkg.name}</p>
+                    <p className="text-xs font-bold tracking-[0.01em] mb-1" style={{ color: pkg.color }}>{pkg.name}</p>
                     <div className="flex items-baseline gap-2 mb-1">
                       <span className="text-3xl font-black text-white">{pkg.priceInr}</span>
                       <span className="text-sm text-gray-400">({pkg.priceUsd}) / month</span>
@@ -350,7 +385,6 @@ export default function PricingPage() {
                 <a
                   href="/claude-studio"
                   className="btn-primary w-full justify-center py-2.5 text-xs font-bold"
-                  style={{ background: `linear-gradient(135deg, ${pkg.color}, ${pkg.color}cc)` }}
                 >
                   Launch in Claude Studio
                 </a>
@@ -364,12 +398,12 @@ export default function PricingPage() {
           <h2 className="text-2xl font-black text-white mb-2">Buy Credit Packs</h2>
           <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>One-time purchases — credits never expire</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {CREDIT_PACKS.map(({ id, credits, price, bonus }) => (
+            {CREDIT_PACKS.map(({ id, credits, priceInr, bonus }) => (
               <div key={id} className="card card-hover text-center space-y-3">
                 <div className="text-3xl font-black text-white">{credits.toLocaleString()}</div>
                 <div className="text-sm" style={{ color: "var(--text-muted)" }}>credits</div>
                 {bonus > 0 && <span className="badge badge-green">+{bonus}% bonus</span>}
-                <div className="text-2xl font-black" style={{ color: "#f59e0b" }}>${price}</div>
+                <div className="text-2xl font-black" style={{ color: "#f59e0b" }}>{formatInr(priceInr)}</div>
                 <button
                   onClick={() => handleBuyPack(id)}
                   disabled={loadingPack === id}
@@ -385,8 +419,8 @@ export default function PricingPage() {
         {/* Credit costs table */}
         <div>
           <h2 className="text-2xl font-black text-white mb-6">Credit Cost Per Action</h2>
-          <div className="card overflow-hidden p-0">
-            <table className="w-full text-sm">
+          <div className="card overflow-x-auto p-0">
+            <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--bg-hover)" }}>
                   <th className="text-left px-5 py-3 font-semibold" style={{ color: "var(--text-secondary)" }}>Action</th>

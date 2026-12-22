@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { listAccessibleGoogleAdsCustomers, createGoogleSearchCampaign, isGoogleAdsConfigured } from "@/lib/ads/googleAds";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireOrgAccess, MARKETING_ROLES } from "@/lib/supabase/orgAccess";
+import { buildGoogleSearchCampaign } from "@/lib/ads/googleCampaignBuilder";
 import { listMetaAdAccounts, createMetaCampaign } from "@/lib/ads/metaAds";
 import type { Database } from "@/types/database";
 
@@ -23,13 +25,16 @@ export async function POST(request: NextRequest) {
 
   const { data: campaign } = await supabase.from("campaigns").select("*").eq("id", campaignId).single();
   if (!campaign) return Response.json({ error: "Campaign not found" }, { status: 404 });
+  // Reading the campaign only needs membership; changing or spending on it needs a marketing role.
+  const access = await requireOrgAccess(campaign.org_id, MARKETING_ROLES);
+  if (!access.ok) return access.response;
 
   // Ad-account-level calls need the user-level "meta_ads" token (has
   // ads_management) — the "facebook" row only holds a Page token, which
   // can't call /act_{id}/... endpoints. This was silently broken before:
   // it queried the Page token here and every Meta launch would have failed.
   const tokenPlatform = platform === "facebook" ? "meta_ads" : platform;
-  const { data: accounts } = await supabase
+  const { data: accounts } = await createAdminClient()
     .from("social_accounts")
     .select("*")
     .eq("org_id", campaign.org_id)
@@ -46,18 +51,27 @@ export async function POST(request: NextRequest) {
     let accountLabel: string;
 
     if (platform === "google_ads") {
-      if (!isGoogleAdsConfigured()) throw new Error("GOOGLE_ADS_DEVELOPER_TOKEN isn't configured in .env.local");
-      const customers = await listAccessibleGoogleAdsCustomers(account.access_token);
-      if (customers.length === 0) throw new Error("No accessible Google Ads accounts found for this login");
-      const customerId = customers[0];
-      const { campaignResourceName } = await createGoogleSearchCampaign({
-        accessToken: account.access_token,
-        customerId,
-        name: campaign.name,
-        dailyBudgetInr: dailyBudget,
+      // A full Search campaign (keywords, ad, locations, conversion tracking)
+      // built from this campaign's brief — not the empty shell this used to create.
+      const admin = createAdminClient();
+      const { data: page } = await admin.from("landing_pages").select("slug").eq("org_id", campaign.org_id).eq("status", "published").order("published_at", { ascending: false }).limit(1).maybeSingle();
+      const { data: org } = await admin.from("organizations").select("website").eq("id", campaign.org_id).single();
+      const destinationUrl = page ? `${process.env.NEXT_PUBLIC_APP_URL}/lp/${page.slug}` : org?.website ?? "";
+      if (!destinationUrl) throw new Error("Publish a landing page or add your website first — Google Ads needs a page to send people to.");
+      const built = await buildGoogleSearchCampaign(admin, {
+        orgId: campaign.org_id,
+        userId: user.id,
+        prompt: `${campaign.name}\n${campaign.ai_strategy ?? ""}`,
+        destinationUrl,
+        dailyBudget,
+        destinationIsLandingPage: !!page,
+        existingCampaignId: campaignId,
       });
-      externalId = campaignResourceName;
-      accountLabel = customerId;
+      return Response.json({
+        success: true,
+        externalId: built.campaign.id,
+        note: `Search campaign created PAUSED on Google Ads with ${built.plan.keywords.length} keywords and a responsive search ad. Review it in Google Ads and turn it on when ready.${built.warnings.length ? ` Notes: ${built.warnings.join(" ")}` : ""}`,
+      });
     } else {
       const adAccounts = await listMetaAdAccounts(account.access_token);
       if (adAccounts.length === 0) throw new Error("No accessible Meta ad accounts found for this login");

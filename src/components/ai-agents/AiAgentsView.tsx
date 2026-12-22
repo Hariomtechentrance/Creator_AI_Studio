@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Header from "@/components/layout/Header";
 import * as Select from "@radix-ui/react-select";
-import { Megaphone, Brain, Users, Send, Bot, ChevronDown, Check } from "lucide-react";
+import { Megaphone, Lightbulb, Users, Send, MessageSquare, ChevronDown, Check } from "lucide-react";
 import type { AgentType } from "@/lib/ai/agentChat";
 import type { Lead } from "@/types/database";
 
@@ -16,7 +16,7 @@ interface ChatMessage {
 
 const AGENTS: { id: FullAgentType; label: string; desc: string; icon: React.ReactNode; color: string }[] = [
   { id: "marketing", label: "Marketing AI Agent", desc: "Content planning, campaign ideas, social strategy", icon: <Megaphone size={20} />, color: "#06b6d4" },
-  { id: "consultant", label: "Business Consultant AI", desc: "Growth opportunities, marketing plans, revenue outlook", icon: <Brain size={20} />, color: "#a855f7" },
+  { id: "consultant", label: "Business Consultant AI", desc: "Growth opportunities, marketing plans, revenue outlook", icon: <Lightbulb size={20} />, color: "#6257e6" },
   { id: "sales", label: "Sales AI Agent", desc: "Qualify leads, handle objections, propose meeting times", icon: <Users size={20} />, color: "#10b981" },
 ];
 
@@ -72,7 +72,7 @@ export default function AiAgentsView({ orgId, leads }: { orgId: string | null; l
   return (
     <div>
       <Header title="AI Agents" />
-      <div className="p-6 max-w-3xl mx-auto space-y-5">
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
         <div className="grid sm:grid-cols-3 gap-3">
           {AGENTS.map((a) => (
             <button
@@ -95,7 +95,7 @@ export default function AiAgentsView({ orgId, leads }: { orgId: string | null; l
 
         {isSales && (
           <div className="rounded-xl p-3.5 space-y-2" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-            <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Which lead?</p>
+            <p className="text-xs font-bold tracking-[0.01em]" style={{ color: "var(--text-muted)" }}>Which lead?</p>
             <Select.Root value={leadId ?? undefined} onValueChange={(v) => { setLeadId(v); setMessages([]); }}>
               <Select.Trigger
                 className="flex items-center justify-between gap-2 w-full px-3 py-2 rounded-lg text-sm"
@@ -147,17 +147,17 @@ export default function AiAgentsView({ orgId, leads }: { orgId: string | null; l
               )}
               {messages.map((m, i) => (
                 <div key={i} className={`flex items-start gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
-                  {m.role === "assistant" && <Bot size={16} style={{ color: agent.color }} className="shrink-0 mt-1" />}
+                  {m.role === "assistant" && <MessageSquare size={16} style={{ color: agent.color }} className="shrink-0 mt-1" />}
                   <div
                     className="max-w-[80%] rounded-xl px-3 py-2 text-sm whitespace-pre-wrap"
-                    style={{ background: m.role === "user" ? "linear-gradient(135deg,#7c3aed,#a855f7)" : "var(--bg-secondary)", color: m.role === "user" ? "white" : "var(--text-secondary)" }}
+                    style={{ background: m.role === "user" ? "linear-gradient(135deg,#685ce8,#6257e6)" : "var(--bg-secondary)", color: m.role === "user" ? "white" : "var(--text-secondary)" }}
                   >
                     {m.content}
                   </div>
                 </div>
               ))}
               {loading && <div className="flex items-center gap-2"><span className="spinner w-4 h-4" /><span className="text-xs" style={{ color: "var(--text-muted)" }}>Thinking…</span></div>}
-              {error && <p className="text-xs" style={{ color: "#f87171" }}>{error}</p>}
+              {error && <p className="text-xs" style={{ color: "#d9363e" }}>{error}</p>}
             </div>
             <div className="p-3 flex gap-2" style={{ borderTop: "1px solid var(--border)", background: "var(--bg-secondary)" }}>
               <input

@@ -13,6 +13,17 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # "true" makes every account verify a mobile number (SMS code) before
+      # using the app. Turn on only after Supabase → Auth → Phone works.
+      - key: NEXT_PUBLIC_REQUIRE_PHONE_VERIFICATION
+        sync: false
+      # Cloudflare Turnstile site key. Set and deploy BEFORE switching on
+      # Supabase → Auth → Attack Protection → CAPTCHA, or sign-ins fail.
+      - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+        sync: false
+      # Optional: most SMS codes sent per hour across the whole app (default 300).
+      - key: OTP_SEND_HOURLY_CAP
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: HEYGEN_API_KEY
@@ -21,17 +32,17 @@ services:
         sync: false
       - key: REPLICATE_API_TOKEN
         sync: false
-      - key: STRIPE_SECRET_KEY
+      - key: RAZORPAY_KEY_ID
         sync: false
-      - key: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+      - key: RAZORPAY_KEY_SECRET
         sync: false
-      - key: STRIPE_WEBHOOK_SECRET
+      - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
-      - key: STRIPE_APPRENTICE_PRICE_ID
+      - key: RAZORPAY_APPRENTICE_PLAN_ID
         sync: false
-      - key: STRIPE_ARTISAN_PRICE_ID
+      - key: RAZORPAY_ARTISAN_PLAN_ID
         sync: false
-      - key: STRIPE_MAESTRO_PRICE_ID
+      - key: RAZORPAY_MAESTRO_PLAN_ID
         sync: false
       # Rate limiting only works cluster-wide with Redis; without it the
       # in-memory fallback is per-instance (see src/lib/rateLimit.ts).
@@ -70,3 +81,24 @@ services:
     schedule: "*/5 * * * *"
     buildCommand: ""
     startCommand: curl -fsS -X GET "$NEXT_PUBLIC_APP_URL/api/social/publish-scheduled" -H "x-cron-secret: $CRON_SECRET"
+
+  # Daily ad review at 09:00 IST (03:30 UTC): pulls yesterday's Meta / Google
+  # Ads results, compares week over week, writes recommendations for approval
+  # and notifies the team (src/app/api/cron/daily-performance). Same
+  # NEXT_PUBLIC_APP_URL / CRON_SECRET env as the worker above.
+  - type: cron
+    name: daily-performance-review
+    runtime: shell
+    schedule: "30 3 * * *"
+    buildCommand: ""
+    startCommand: curl -fsS --max-time 310 -X GET "$NEXT_PUBLIC_APP_URL/api/cron/daily-performance" -H "x-cron-secret: $CRON_SECRET"
+
+  # Google Business Profile automation, hourly: sync new reviews, draft AI
+  # replies, auto-reply where the owner enabled it, notify, and publish
+  # scheduled posts (src/app/api/cron/gbp).
+  - type: cron
+    name: gbp-automation
+    runtime: shell
+    schedule: "15 * * * *"
+    buildCommand: ""
+    startCommand: curl -fsS --max-time 310 -X GET "$NEXT_PUBLIC_APP_URL/api/cron/gbp" -H "x-cron-secret: $CRON_SECRET"

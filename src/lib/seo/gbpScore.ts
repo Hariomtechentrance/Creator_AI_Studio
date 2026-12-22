@@ -8,11 +8,12 @@
 // those that a profile owner can control.
 
 import {
-  fetchGbpLocation,
+  getGbpLocation,
   fetchGbpAttributes,
   fetchGbpMediaCounts,
   fetchGbpReviews,
 } from "@/lib/social/googleBusinessProfile";
+import { fetchPublicPage } from "@/lib/web/safeFetch";
 
 export interface ScoreFactor {
   id: string;
@@ -43,24 +44,19 @@ const MANUAL_RECOMMENDATIONS = [
   "Post a Google Post (offer/event/update) at least weekly — cadence is a local-ranking signal.",
   "Add a booking/appointment link (with UTM) so Google can measure engagement actions.",
   "Keep Name/Address/Phone EXACTLY consistent with your website and directories (citations).",
-  "Seed the Q&A section with the questions customers actually ask.",
 ];
-
-function asString(v: unknown): string | undefined {
-  return typeof v === "string" && v.length > 0 ? v : undefined;
-}
 
 async function auditWebsite(url: string): Promise<{ title: boolean; metaDescription: boolean; localBusinessSchema: boolean }> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(6000), headers: { "User-Agent": "CreatorAI-SEO-Audit/1.0" } });
-    const html = (await res.text()).slice(0, 300_000);
-    const lower = html.toLowerCase();
+    // The website URL comes from the profile, so it goes through the private-network guard like any user-supplied URL.
+    const page = await fetchPublicPage(url, { timeoutMs: 8000, maxBytes: 1_500_000 });
+    const lower = page.body.slice(0, 300_000).toLowerCase();
     return {
-      title: /<title>[^<]{5,70}<\/title>/.test(lower),
+      title: /<title[^>]*>[^<]{5,70}<\/title>/.test(lower),
       metaDescription: /<meta[^>]+name=["']description["'][^>]+content=["'].{20,}/.test(lower),
       localBusinessSchema:
         lower.includes("application/ld+json") &&
-        /(localbusiness|"@type"\s*:\s*"hotel"|physician|store|optician|dentist|restaurant)/.test(lower),
+        /("@type"\s*:\s*"(localbusiness|healthclub|exercisegym|store|restaurant|hotel|dentist|physician|optician|[a-z]*store|[a-z]*business))/.test(lower),
     };
   } catch {
     return { title: false, metaDescription: false, localBusinessSchema: false };
@@ -68,39 +64,39 @@ async function auditWebsite(url: string): Promise<{ title: boolean; metaDescript
 }
 
 export async function computeGbpScore(accessToken: string, locationResource: string): Promise<GbpScore> {
-  const [location, attributes, media, reviews] = await Promise.all([
-    fetchGbpLocation(accessToken, locationResource),
+  const [location, attributes, media, reviewData] = await Promise.all([
+    getGbpLocation(accessToken, locationResource),
     fetchGbpAttributes(accessToken, locationResource),
     fetchGbpMediaCounts(accessToken, locationResource),
     fetchGbpReviews(accessToken, locationResource),
   ]);
+  const reviews = reviewData.reviews;
 
-  const websiteUri = asString(location.websiteUri);
+  const websiteUri = location.websiteUri ?? undefined;
   const websiteAudit = websiteUri ? await auditWebsite(websiteUri) : null;
 
-  const reviewCount = reviews.length || Number(location.reviewCount ?? 0);
-  const averageRating = Number(location.averageRating ?? (reviewCount ? reviews.reduce((s, r) => s + r.starRating, 0) / reviewCount : 0));
+  const reviewCount = reviewData.totalReviewCount || reviews.length;
+  const averageRating = reviewData.averageRating || (reviews.length ? reviews.reduce((s, r) => s + r.starRating, 0) / reviews.length : 0);
+  // Reply rate is measured on the reviews we read (most recent first).
   const unanswered = reviews.filter((r) => !r.reply).length;
-  const answeredRate = reviewCount > 0 ? (reviewCount - unanswered) / reviewCount : 0;
-  const latestReviewMs = reviews.reduce((max, r) => Math.max(max, r.publishTime ? Date.parse(r.publishTime) : 0), 0);
+  const answeredRate = reviews.length > 0 ? (reviews.length - unanswered) / reviews.length : 0;
+  const latestReviewMs = reviews.reduce((max, r) => Math.max(max, r.createTime ? Date.parse(r.createTime) : 0), 0);
   const recencyDays = latestReviewMs ? (Date.now() - latestReviewMs) / 86_400_000 : Infinity;
-
-  const businessHours = (location.metadata as Record<string, unknown> | undefined)?.businessHours as Record<string, unknown> | undefined;
-  const hasHours = Array.isArray(businessHours?.periods) && (businessHours?.periods as unknown[]).length > 0;
-
-  const categories = (location.categories ?? []) as unknown[];
-  const address = location.address as unknown;
+  const hasHours = location.hoursSet;
+  const hasAddress = !!location.address || location.serviceAreas.length > 0;
 
   const factors: ScoreFactor[] = [];
   const add = (id: string, label: string, weight: number, passed: boolean, recommendation: string) =>
     factors.push({ id, label, weight, passed, recommendation });
 
   add("primary_category", "Primary category set", 8, !!location.primaryCategory, "Set a precise primary category (biggest single lever).");
-  add("secondary_categories", "Secondary categories", 4, categories.length >= 2, "Add relevant secondary categories.");
-  add("phone", "Contact phone present", 4, !!asString((location.phoneNumbers as Record<string, unknown> | undefined)?.primaryPhone), "Add a verified local phone number.");
+  add("secondary_categories", "Secondary categories", 4, location.additionalCategories.length >= 1, "Add relevant secondary categories.");
+  add("description", "Business description (250+ characters)", 5, location.description.length >= 250, "Write a fuller business description (up to 750 characters) — use \"Business info\" to draft one with AI.");
+  add("services", "Services listed (3+)", 5, location.services.length >= 3, "List at least 3 services with short descriptions.");
+  add("phone", "Contact phone present", 4, !!location.phone, "Add a verified local phone number.");
   add("website", "Website linked", 6, !!websiteUri, "Link your website URL.");
   add("hours", "Opening hours defined", 4, hasHours, "Fill in standard (and holiday) opening hours.");
-  add("address", "Address / service area present", 3, !!address, "Add a service address or service areas.");
+  add("address", "Address / service area present", 3, hasAddress, "Add a service address or service areas.");
   add("attributes", "Business attributes (3+)", 5, attributes.length >= 3, "Tick attributes: accessibility, payments, amenities.");
   add("photos", "Photo count (10+)", 8, media.photos >= 10, `You have ${media.photos} photos — aim for 10+ (exterior, interior, team, product).`);
   add("video", "Video present", 4, media.videos >= 1, "Upload at least one short video to the profile.");

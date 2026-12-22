@@ -1,32 +1,35 @@
 import type { NextRequest } from "next/server";
-import { getGbpContext } from "@/lib/social/gbpServerContext";
-import { replyToGbpReview } from "@/lib/social/googleBusinessProfile";
+import { requireGbpAccount } from "@/lib/gbp/access";
+import { MARKETING_ROLES } from "@/lib/supabase/orgAccess";
+import { gbpToken, postReviewReply } from "@/lib/gbp/service";
+import { GBP_LIMITS } from "@/lib/social/googleBusinessProfile";
 
 export const maxDuration = 30;
 
-// Publishes an owner (merchant) reply to a single Google review — the fastest
-// local-SEO win (factor #20: owner reply rate). One-click per review.
+/** Posts the owner's public reply (the AI draft or an edited version), or marks the review as not needing one. */
 export async function POST(request: NextRequest) {
-  let body: { accountId?: string; reviewId?: string; comment?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid request body" }, { status: 400 });
+  const body = (await request.json().catch(() => ({}))) as { accountId?: string; reviewId?: string; comment?: string; action?: "reply" | "skip" };
+  const access = await requireGbpAccount(body.accountId, MARKETING_ROLES);
+  if (!access.ok) return access.response;
+  const { admin, account, userId } = access;
+  if (!body.reviewId) return Response.json({ error: "reviewId is required" }, { status: 400 });
+
+  const { data: row } = await admin.from("gbp_reviews").select("*").eq("id", body.reviewId).eq("social_account_id", account.id).maybeSingle();
+  if (!row) return Response.json({ error: "Review not found" }, { status: 404 });
+
+  if (body.action === "skip") {
+    const { data } = await admin.from("gbp_reviews").update({ status: "skipped" }).eq("id", row.id).select("*").single();
+    return Response.json({ review: data });
   }
-  if (!body.accountId || !body.reviewId || !body.comment) {
-    return Response.json({ error: "accountId, reviewId and comment are required" }, { status: 400 });
-  }
-  const comment = body.comment.trim();
+
+  const comment = (body.comment ?? "").trim();
   if (!comment) return Response.json({ error: "Reply can't be empty" }, { status: 400 });
-  // Google caps merchant replies at 4096 chars.
-  if (comment.length > 4096) return Response.json({ error: "Reply is too long (max 4096 characters)" }, { status: 400 });
-
-  const resolved = await getGbpContext(body.accountId);
-  if (!resolved.ok) return Response.json({ error: resolved.error }, { status: resolved.status });
+  if (Buffer.byteLength(comment, "utf8") > GBP_LIMITS.replyBytes) return Response.json({ error: "Reply is too long for Google" }, { status: 400 });
 
   try {
-    await replyToGbpReview(resolved.ctx.accessToken, resolved.ctx.locationResource, body.reviewId, comment);
-    return Response.json({ success: true });
+    const token = await gbpToken(admin, account);
+    const review = await postReviewReply(admin, token, row, comment, { userId, auto: false });
+    return Response.json({ review });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : "Reply failed" }, { status: 502 });
   }

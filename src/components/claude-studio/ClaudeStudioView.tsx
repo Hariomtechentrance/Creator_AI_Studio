@@ -3,9 +3,7 @@
 import { useState } from "react";
 import Header from "@/components/layout/Header";
 import {
-  Sparkles, Bot, Megaphone, Video, Layers, CheckCircle2,
-  RefreshCw, Rocket, Calendar, CreditCard, ArrowRight, Check,
-  AlertCircle, Copy, ExternalLink,
+  PenLine, MessageSquare, Megaphone, Video, Layers, CheckCircle2, RefreshCw, Rocket, Calendar, CreditCard, ArrowRight, Check, AlertCircle, Copy, ExternalLink,
 } from "lucide-react";
 import type { ClaudeStudioPlan } from "@/lib/ai/claudeStudioCopilot";
 
@@ -166,21 +164,21 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
     <div>
       <Header title="Claude Studio Copilot" />
 
-      <div className="p-6 max-w-6xl mx-auto space-y-8">
+      <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-8">
         {/* Banner: Claude Managed Access & Wallet Status */}
         <div
           className="rounded-2xl p-5 relative overflow-hidden"
           style={{
-            background: "linear-gradient(135deg, rgba(124,58,237,0.15) 0%, rgba(236,72,153,0.1) 100%)",
-            border: "1px solid rgba(124,58,237,0.3)",
+            background: "linear-gradient(135deg, rgba(104,92,232,0.15) 0%, rgba(109,158,255,0.1) 100%)",
+            border: "1px solid rgba(104,92,232,0.3)",
           }}
         >
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-xs font-bold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
-                  <Bot size={14} /> Claude 3.5 Sonnet Engine Active
+                <span className="text-xs font-bold tracking-[0.01em] text-violet-300 flex items-center gap-1.5">
+                  <MessageSquare size={14} /> Claude Engine Active
                 </span>
                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-500/30">
                   Backend API Powered (Zero Direct Claude Fee)
@@ -193,13 +191,13 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              <div className="bg-black/40 rounded-xl px-4 py-2 border border-white/10 text-right">
+              <div className="bg-inset rounded-xl px-4 py-2 border border-white/10 text-right">
                 <p className="text-[10px] text-gray-400 uppercase font-semibold">Available Wallet Tokens</p>
                 <p className="text-lg font-black text-white">{credits.toLocaleString()} <span className="text-xs font-normal text-violet-400">credits</span></p>
               </div>
               <a
                 href="/pricing"
-                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white flex items-center gap-1.5 transition-colors shadow-lg shadow-violet-600/30"
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 text-[#fff] flex items-center gap-1.5 transition-colors shadow-lg shadow-violet-600/30"
               >
                 <CreditCard size={14} /> Recharge Wallet
               </a>
@@ -209,8 +207,8 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
 
         {/* Quick Suggestion Chips */}
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2.5 flex items-center gap-1.5">
-            <Sparkles size={13} className="text-violet-400" /> Recommended Plans & Prompt Templates
+          <p className="text-xs font-bold tracking-[0.01em] text-gray-400 mb-2.5 flex items-center gap-1.5">
+            <PenLine size={13} className="text-violet-400" /> Recommended Plans & Prompt Templates
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {TEMPLATE_PROMPTS.map((t) => (
@@ -221,7 +219,7 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
                   handleExecutePrompt(t.prompt);
                 }}
                 disabled={loading}
-                className="text-left p-3.5 rounded-xl transition-all duration-200 border hover:border-violet-500/50 bg-black/20 hover:bg-violet-950/20 group flex flex-col justify-between"
+                className="text-left p-3.5 rounded-xl transition-all duration-200 border hover:border-violet-500/50 bg-inset hover:bg-violet-950/20 group flex flex-col justify-between"
                 style={{ borderColor: "var(--border)" }}
               >
                 <div>
@@ -249,8 +247,8 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
           style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}
         >
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
-              <Bot size={14} className="text-violet-400" /> Prompt Claude Copilot
+            <label className="text-xs font-bold tracking-[0.01em] text-gray-300 flex items-center gap-1.5">
+              <MessageSquare size={14} className="text-violet-400" /> Prompt Claude Copilot
             </label>
             <textarea
               className="input w-full resize-none text-sm p-3.5 leading-relaxed"
@@ -284,7 +282,7 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
                 </>
               ) : (
                 <>
-                  <Sparkles size={15} className="mr-1.5" />
+                  <PenLine size={15} className="mr-1.5" />
                   Generate with Claude Copilot
                 </>
               )}
@@ -312,7 +310,7 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
             >
               <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold tracking-[0.01em] text-emerald-400 flex items-center gap-1.5">
                     <CheckCircle2 size={14} /> Plan Generated & Verified by Claude
                   </span>
                   <p className="text-sm font-semibold text-white">{plan.summary}</p>
@@ -339,8 +337,8 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
                 onClick={() => setActiveTab("posts")}
                 className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors ${
                   activeTab === "posts"
-                    ? "bg-violet-600 text-white"
-                    : "text-gray-400 hover:text-white bg-black/20"
+                    ? "bg-violet-600 text-[#fff]"
+                    : "text-gray-400 hover:text-white bg-inset"
                 }`}
               >
                 <Layers size={14} /> Social Posts ({plan.socialPosts?.length || 0})
@@ -349,8 +347,8 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
                 onClick={() => setActiveTab("reels")}
                 className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors ${
                   activeTab === "reels"
-                    ? "bg-violet-600 text-white"
-                    : "text-gray-400 hover:text-white bg-black/20"
+                    ? "bg-violet-600 text-[#fff]"
+                    : "text-gray-400 hover:text-white bg-inset"
                 }`}
               >
                 <Video size={14} /> Video Reels ({plan.reels?.length || 0})
@@ -360,8 +358,8 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
                   onClick={() => setActiveTab("ad")}
                   className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors ${
                     activeTab === "ad"
-                      ? "bg-violet-600 text-white"
-                      : "text-gray-400 hover:text-white bg-black/20"
+                      ? "bg-violet-600 text-[#fff]"
+                      : "text-gray-400 hover:text-white bg-inset"
                   }`}
                 >
                   <Megaphone size={14} /> Ad Campaign ({plan.adCampaign.objective})
@@ -424,8 +422,8 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
                       </div>
 
                       <div className="pt-2 border-t border-white/5 space-y-2">
-                        <div className="text-[11px] text-gray-400 bg-black/30 p-2 rounded-lg">
-                          <span className="text-gray-300 font-semibold block mb-0.5">🎨 AI Image Prompt:</span>
+                        <div className="text-[11px] text-gray-400 bg-inset p-2 rounded-lg">
+                          <span className="text-gray-300 font-semibold block mb-0.5">AI Image Prompt:</span>
                           <span className="italic">{post.mediaPrompt}</span>
                         </div>
 
@@ -475,12 +473,12 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
                         <h3 className="text-sm font-bold text-white">{reel.title}</h3>
 
                         <div className="rounded-lg p-2.5 bg-violet-950/20 border border-violet-500/20 space-y-1">
-                          <span className="text-[10px] uppercase font-bold text-violet-400">🔥 Viral Hook (0-3s)</span>
+                          <span className="text-[10px] uppercase font-bold text-violet-400">Viral Hook (0-3s)</span>
                           <p className="text-xs font-semibold text-white">&ldquo;{reel.hook}&rdquo;</p>
                         </div>
 
                         <div className="space-y-1">
-                          <span className="text-[10px] uppercase font-bold text-gray-400">📜 Spoken Script & Action</span>
+                          <span className="text-[10px] uppercase font-bold text-gray-400">Spoken Script & Action</span>
                           <p className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed line-clamp-6">
                             {reel.script}
                           </p>
@@ -488,8 +486,8 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
                       </div>
 
                       <div className="pt-2 border-t border-white/5 space-y-2">
-                        <div className="text-[11px] text-gray-400 bg-black/30 p-2 rounded-lg">
-                          <span className="text-gray-300 font-semibold block mb-0.5">🎬 Video Generation Prompt:</span>
+                        <div className="text-[11px] text-gray-400 bg-inset p-2 rounded-lg">
+                          <span className="text-gray-300 font-semibold block mb-0.5">Video Generation Prompt:</span>
                           <span className="italic">{reel.visualPrompt}</span>
                         </div>
 
@@ -525,7 +523,7 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xs font-bold text-blue-400 uppercase tracking-wider flex items-center gap-1">
+                        <span className="text-xs font-bold text-blue-400 tracking-[0.01em] flex items-center gap-1">
                           <Rocket size={13} /> {plan.adCampaign.objective} Campaign
                         </span>
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300">
@@ -581,8 +579,8 @@ export default function ClaudeStudioView({ orgId, initialCredits = 150 }: Claude
                     </div>
 
                     {/* Right: Budget & Targeting */}
-                    <div className="space-y-3 bg-black/20 p-4 rounded-xl border border-white/5">
-                      <h4 className="text-xs font-bold text-white uppercase tracking-wider">Campaign Parameters</h4>
+                    <div className="space-y-3 bg-inset p-4 rounded-xl border border-white/5">
+                      <h4 className="text-xs font-bold text-white tracking-[0.01em]">Campaign Parameters</h4>
                       <div className="text-xs space-y-1.5 text-gray-300">
                         <p className="flex justify-between">
                           <span className="text-gray-400">Duration:</span>

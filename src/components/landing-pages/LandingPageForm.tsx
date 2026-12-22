@@ -26,7 +26,7 @@ function readGa4ClientId(): string | null {
   return match ? match[1] : null;
 }
 
-export default function LandingPageForm({ slug, pageId, variant, ctaText, trackingEnabled, gtmEnabled, qualifyingFields = [] }: { slug: string; pageId: string; variant: "a" | "b"; ctaText: string; trackingEnabled?: boolean; gtmEnabled?: boolean; qualifyingFields?: QualifyingField[] }) {
+export default function LandingPageForm({ slug, pageId, variant, ctaText, trackingEnabled, gtmEnabled, googleAdsSendTo, qualifyingFields = [] }: { slug: string; pageId: string; variant: "a" | "b"; ctaText: string; trackingEnabled?: boolean; gtmEnabled?: boolean; googleAdsSendTo?: string | null; qualifyingFields?: QualifyingField[] }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
@@ -97,6 +97,8 @@ export default function LandingPageForm({ slug, pageId, variant, ctaText, tracki
         } else {
           window.gtag?.("event", "generate_lead", leadParams);
         }
+        // Google Ads counts only qualified leads too, so Search bidding learns from real buyers.
+        if (googleAdsSendTo) window.gtag?.("event", "conversion", { send_to: googleAdsSendTo, transaction_id: data.eventId });
       } else if (data.eventName === "FormSubmit") {
         window.fbq?.("trackCustom", "FormSubmit", {}, { eventID: data.eventId });
       }
@@ -110,13 +112,13 @@ export default function LandingPageForm({ slug, pageId, variant, ctaText, tracki
   if (status === "done") {
     return (
       <div className="rounded-2xl p-6 text-center" style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)" }}>
-        <p className="font-bold" style={{ color: "#34d399" }}>Thanks! We&apos;ll be in touch shortly.</p>
+        <p className="font-bold" style={{ color: "#0e9f6e" }}>Thanks! We&apos;ll be in touch shortly.</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="relative rounded-2xl p-6 space-y-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)" }}>
+    <form onSubmit={handleSubmit} className="relative rounded-2xl p-6 space-y-3" style={{ background: "rgba(23,23,28,0.04)", border: "1px solid rgba(23,23,28,0.1)" }}>
       <input
         type="text"
         name="hp_7f3"
@@ -129,14 +131,14 @@ export default function LandingPageForm({ slug, pageId, variant, ctaText, tracki
       />
       <input
         className="w-full px-3 py-2.5 rounded-lg text-sm"
-        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "white" }}
+        style={{ background: "rgba(23,23,28,0.06)", border: "1px solid rgba(23,23,28,0.12)", color: "var(--text-primary)" }}
         placeholder="Your name"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
       <input
         className="w-full px-3 py-2.5 rounded-lg text-sm"
-        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "white" }}
+        style={{ background: "rgba(23,23,28,0.06)", border: "1px solid rgba(23,23,28,0.12)", color: "var(--text-primary)" }}
         placeholder="Mobile number"
         type="tel"
         inputMode="tel"
@@ -147,7 +149,7 @@ export default function LandingPageForm({ slug, pageId, variant, ctaText, tracki
       />
       <input
         className="w-full px-3 py-2.5 rounded-lg text-sm"
-        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "white" }}
+        style={{ background: "rgba(23,23,28,0.06)", border: "1px solid rgba(23,23,28,0.12)", color: "var(--text-primary)" }}
         placeholder="City"
         autoComplete="address-level2"
         value={city}
@@ -158,7 +160,7 @@ export default function LandingPageForm({ slug, pageId, variant, ctaText, tracki
           <select
             key={f.key}
             className="w-full px-3 py-2.5 rounded-lg text-sm"
-            style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: answers[f.key] ? "white" : "#71717a" }}
+            style={{ background: "rgba(23,23,28,0.06)", border: "1px solid rgba(23,23,28,0.12)", color: answers[f.key] ? "white" : "#71717a" }}
             value={answers[f.key] ?? ""}
             onChange={(e) => setAnswers((prev) => ({ ...prev, [f.key]: e.target.value }))}
           >
@@ -169,19 +171,19 @@ export default function LandingPageForm({ slug, pageId, variant, ctaText, tracki
           <input
             key={f.key}
             className="w-full px-3 py-2.5 rounded-lg text-sm"
-            style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "white" }}
+            style={{ background: "rgba(23,23,28,0.06)", border: "1px solid rgba(23,23,28,0.12)", color: "var(--text-primary)" }}
             placeholder={f.label}
             value={answers[f.key] ?? ""}
             onChange={(e) => setAnswers((prev) => ({ ...prev, [f.key]: e.target.value }))}
           />
         )
       )}
-      {status === "error" && <p className="text-sm" style={{ color: "#f87171" }}>{message}</p>}
+      {status === "error" && <p className="text-sm" style={{ color: "#d9363e" }}>{message}</p>}
       <button
         type="submit"
         disabled={status === "loading" || !name.trim() || !phone.trim() || !city.trim() || !allQualifyingAnswered}
-        className="w-full py-3 rounded-xl font-bold text-white disabled:opacity-60"
-        style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}
+        className="w-full py-3 rounded-xl font-bold text-[#fff] disabled:opacity-60"
+        style={{ background: "linear-gradient(135deg,#685ce8,#6257e6)" }}
       >
         {status === "loading" ? "Submitting…" : ctaText}
       </button>

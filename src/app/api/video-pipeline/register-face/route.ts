@@ -1,3 +1,4 @@
+import { fetchPublicBytes } from "@/lib/web/safeFetch";
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -14,11 +15,9 @@ async function resolveImageBytes(imageUrlOrDataUrl: string): Promise<{ bytes: Bu
   if (dataUrlMatch) {
     return { bytes: Buffer.from(dataUrlMatch[2], "base64"), mimeType: dataUrlMatch[1] };
   }
-  const res = await fetch(imageUrlOrDataUrl);
-  if (!res.ok) throw new Error(`Couldn't fetch the face image (${res.status})`);
-  const mimeType = res.headers.get("content-type") ?? "image/png";
-  const bytes = Buffer.from(await res.arrayBuffer());
-  return { bytes, mimeType };
+  // A URL from the request: downloaded with private-network checks (SSRF).
+  const { bytes, contentType } = await fetchPublicBytes(imageUrlOrDataUrl, { maxBytes: 15 * 1024 * 1024 });
+  return { bytes, mimeType: contentType || "image/png" };
 }
 
 export async function POST(request: NextRequest) {

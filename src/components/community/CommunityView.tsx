@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Header from "@/components/layout/Header";
-import { MessageSquare, Send, Bot, User, MessageCircle, Camera, AlertTriangle } from "lucide-react";
+import { MessageSquare, Send, User, MessageCircle, Camera, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getOrCreateWebsiteTestConversation, getMessages } from "@/lib/supabase/conversations";
 import type { Conversation, Message } from "@/types/database";
@@ -74,9 +74,9 @@ export default function CommunityView({ orgId, initialConversations }: Community
   return (
     <div>
       <Header title="Inbox" />
-      <div className="p-6 max-w-3xl mx-auto space-y-5">
-        <div className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.2)" }}>
-          <Bot size={16} className="text-violet-400 shrink-0" />
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
+        <div className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "rgba(104,92,232,0.08)", border: "1px solid rgba(104,92,232,0.2)" }}>
+          <MessageSquare size={16} className="text-violet-400 shrink-0" />
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
             Try your AI chatbot below — it answers using your Brand Intelligence profile. WhatsApp and Instagram DM inboxes need those platforms connected first (see Social Accounts).
           </p>
@@ -107,7 +107,7 @@ export default function CommunityView({ orgId, initialConversations }: Community
             <button onClick={handleStartTest} disabled={!orgId || starting} className="btn-primary px-5 py-2.5">
               {starting ? <span className="spinner" /> : "Start test chat"}
             </button>
-            {error && <p className="text-xs" style={{ color: "#f87171" }}>{error}</p>}
+            {error && <p className="text-xs" style={{ color: "#d9363e" }}>{error}</p>}
           </div>
         ) : (
           <div className="rounded-2xl overflow-hidden flex flex-col" style={{ border: "1px solid var(--border)", height: 420 }}>
@@ -117,11 +117,11 @@ export default function CommunityView({ orgId, initialConversations }: Community
               )}
               {messages.map((m) => (
                 <div key={m.id} className={`flex items-start gap-2 ${m.sender_type === "lead" ? "justify-end" : ""}`}>
-                  {m.sender_type === "bot" && <Bot size={16} className="text-violet-400 shrink-0 mt-1" />}
+                  {m.sender_type === "bot" && <MessageSquare size={16} className="text-violet-400 shrink-0 mt-1" />}
                   <div
                     className="max-w-[75%] rounded-xl px-3 py-2 text-sm"
                     style={{
-                      background: m.sender_type === "lead" ? "linear-gradient(135deg,#7c3aed,#a855f7)" : "var(--bg-secondary)",
+                      background: m.sender_type === "lead" ? "linear-gradient(135deg,#685ce8,#6257e6)" : "var(--bg-secondary)",
                       color: m.sender_type === "lead" ? "white" : "var(--text-secondary)",
                     }}
                   >
@@ -131,7 +131,7 @@ export default function CommunityView({ orgId, initialConversations }: Community
                 </div>
               ))}
               {conversation.status === "needs_human" && (
-                <div className="flex items-center gap-2 text-xs rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171" }}>
+                <div className="flex items-center gap-2 text-xs rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e" }}>
                   <AlertTriangle size={12} /> Escalated: {conversation.escalation_reason}
                 </div>
               )}
@@ -151,7 +151,7 @@ export default function CommunityView({ orgId, initialConversations }: Community
             </div>
           </div>
         )}
-        {error && conversation && <p className="text-xs" style={{ color: "#f87171" }}>{error}</p>}
+        {error && conversation && <p className="text-xs" style={{ color: "#d9363e" }}>{error}</p>}
 
         {initialConversations.length > 0 && (
           <div>

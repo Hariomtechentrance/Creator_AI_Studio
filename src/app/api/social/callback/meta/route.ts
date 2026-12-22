@@ -2,7 +2,8 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exchangeMetaCode, getMetaPages, getMetaUser } from "@/lib/social/meta";
-import { parseOAuthState, OAUTH_NONCE_COOKIE } from "@/lib/social/oauthState";
+import { OAUTH_NONCE_COOKIE } from "@/lib/social/oauthState";
+import { checkOAuthCallback } from "@/lib/social/oauthCallback";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -16,11 +17,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/social-accounts?error=missing_code", request.url));
   }
 
-  const state = parseOAuthState(stateParam);
-  const cookieNonce = request.cookies.get(OAUTH_NONCE_COOKIE)?.value;
-  if (!state || !cookieNonce || state.nonce !== cookieNonce) {
-    return NextResponse.redirect(new URL("/social-accounts?error=invalid_state", request.url));
-  }
+  // Genuine, fresh state for this flow; same signed-in person; still owner/admin of the business.
+  const check = await checkOAuthCallback(request, ["meta"]);
+  if (!check.ok) return NextResponse.redirect(new URL(`/social-accounts?error=${check.error}`, request.url));
+  const { state } = check;
 
   try {
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/social/callback/meta`;

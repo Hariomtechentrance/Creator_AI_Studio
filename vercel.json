@@ -3,6 +3,14 @@
     {
       "path": "/api/social/publish-scheduled",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/daily-performance",
+      "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/gbp",
+      "schedule": "15 * * * *"
     }
   ]
 }

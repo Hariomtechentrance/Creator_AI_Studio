@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
-import { Clapperboard, Wand2, UserCircle, Film, Send, Check, RotateCcw, Sparkles, ImagePlus, X } from "lucide-react";
+import { Clapperboard, PenLine, UserCircle, Film, Send, Check, RotateCcw, ImagePlus, X } from "lucide-react";
 import type { SocialAccount } from "@/types/database";
 import { resizeImageFile } from "@/lib/image";
 import { CONTENT_CATEGORIES } from "@/lib/ai/contentCategories";
@@ -325,7 +325,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
         {/* Left — aspect ratio, cost reference, step list */}
         <div className="w-80 shrink-0 overflow-y-auto p-4 space-y-5" style={{ borderRight: "1px solid var(--border)", background: "var(--bg-secondary)" }}>
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Aspect Ratio</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Aspect Ratio</label>
             <div className="grid grid-cols-3 gap-2">
               {ASPECT_RATIOS.map((ar) => (
                 <button
@@ -334,9 +334,9 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                   disabled={step !== "topic" && step !== "scenes"}
                   className="py-2 rounded-lg text-xs font-semibold transition-all disabled:opacity-40"
                   style={{
-                    background: aspectRatio === ar ? "rgba(124,58,237,0.2)" : "var(--bg-card)",
-                    border: `1px solid ${aspectRatio === ar ? "rgba(124,58,237,0.5)" : "var(--border)"}`,
-                    color: aspectRatio === ar ? "#a78bfa" : "var(--text-muted)",
+                    background: aspectRatio === ar ? "rgba(104,92,232,0.2)" : "var(--bg-card)",
+                    border: `1px solid ${aspectRatio === ar ? "rgba(104,92,232,0.5)" : "var(--border)"}`,
+                    color: aspectRatio === ar ? "#4c40c8" : "var(--text-muted)",
                   }}
                 >
                   {ar}
@@ -351,24 +351,24 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
           </label>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Steps</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Steps</label>
             <div className="space-y-1">
               {STEPS.map((s, i) => {
                 const currentIndex = STEPS.findIndex((x) => x.key === step);
                 const isDone = i < currentIndex;
                 const isCurrent = s.key === step;
                 return (
-                  <div key={s.key} className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg" style={{ background: isCurrent ? "rgba(124,58,237,0.12)" : "transparent" }}>
+                  <div key={s.key} className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg" style={{ background: isCurrent ? "rgba(104,92,232,0.12)" : "transparent" }}>
                     <span
                       className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[10px] font-bold"
                       style={{
-                        background: isDone ? "#10b981" : isCurrent ? "rgba(124,58,237,0.6)" : "var(--bg-card)",
+                        background: isDone ? "#10b981" : isCurrent ? "rgba(104,92,232,0.6)" : "var(--bg-card)",
                         color: isDone || isCurrent ? "white" : "var(--text-muted)",
                       }}
                     >
                       {isDone ? <Check size={11} /> : i + 1}
                     </span>
-                    <span style={{ color: isCurrent ? "#c4b5fd" : isDone ? "var(--text-secondary)" : "var(--text-muted)" }}>{s.label}</span>
+                    <span style={{ color: isCurrent ? "#3a2fa8" : isDone ? "var(--text-secondary)" : "var(--text-muted)" }}>{s.label}</span>
                   </div>
                 );
               })}
@@ -376,7 +376,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
           </div>
 
           <div className="rounded-xl p-3 text-xs space-y-1.5" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)" }}>
-            <p className="font-semibold mb-1" style={{ color: "#fbbf24" }}>Credit costs</p>
+            <p className="font-semibold mb-1" style={{ color: "#a8640c" }}>Credit costs</p>
             <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>Scene script</span><span className="text-white">10</span></div>
             <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>Presenter scene</span><span className="text-white">30 each</span></div>
             <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>Stitching</span><span className="text-white">5</span></div>
@@ -386,7 +386,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
         {/* Right — current step */}
         <div className="flex-1 overflow-y-auto p-6">
           {error && (
-            <div className="mb-4 rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+            <div className="mb-4 rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
               {error}
             </div>
           )}
@@ -400,7 +400,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Format</label>
+                <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Format</label>
                 <div className="grid grid-cols-3 gap-2">
                   {CONTENT_CATEGORIES.map((c) => (
                     <button
@@ -409,11 +409,11 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                       title={c.description}
                       className="text-left p-2.5 rounded-xl transition-all"
                       style={{
-                        background: categoryId === c.id ? "rgba(124,58,237,0.15)" : "var(--bg-card)",
-                        border: `1px solid ${categoryId === c.id ? "rgba(124,58,237,0.5)" : "var(--border)"}`,
+                        background: categoryId === c.id ? "rgba(104,92,232,0.15)" : "var(--bg-card)",
+                        border: `1px solid ${categoryId === c.id ? "rgba(104,92,232,0.5)" : "var(--border)"}`,
                       }}
                     >
-                      <p className="text-xs font-semibold" style={{ color: categoryId === c.id ? "#a78bfa" : "var(--text-secondary)" }}>{c.label}</p>
+                      <p className="text-xs font-semibold" style={{ color: categoryId === c.id ? "#4c40c8" : "var(--text-secondary)" }}>{c.label}</p>
                       <p className="text-[10px] mt-0.5 line-clamp-1" style={{ color: "var(--text-muted)" }}>{c.description}</p>
                     </button>
                   ))}
@@ -428,7 +428,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                 className="input w-full resize-none"
               />
               <button onClick={generateScenes} disabled={!topic.trim() || generatingScript} className="btn-primary w-full justify-center py-2.5">
-                {generatingScript ? <span className="spinner" /> : <><Wand2 size={15} /> Generate Scenes</>}
+                {generatingScript ? <span className="spinner" /> : <><PenLine size={15} /> Generate Scenes</>}
               </button>
             </div>
           )}
@@ -439,7 +439,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
               {scenes.map((scene, i) => (
                 <div key={scene.sceneNumber} className="rounded-xl p-4 space-y-2.5" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold" style={{ color: "#a78bfa" }}>Scene {scene.sceneNumber}</span>
+                    <span className="text-xs font-bold" style={{ color: "#4c40c8" }}>Scene {scene.sceneNumber}</span>
                     <div className="flex items-center gap-2">
                       <select value={scene.type} onChange={(e) => updateScene(i, { type: e.target.value as Scene["type"] })} className="input text-xs py-1">
                         <option value="presenter">Presenter</option>
@@ -498,7 +498,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                       <div key={i} className="relative aspect-square rounded-xl overflow-hidden border" style={{ borderColor: "var(--border)" }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={url} alt={`Product ${i + 1}`} className="w-full h-full object-cover" />
-                        <button onClick={() => removeProductPhoto(i)} className="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: "rgba(0,0,0,0.6)" }}>
+                        <button onClick={() => removeProductPhoto(i)} className="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.92)", boxShadow: "0 1px 3px rgba(0,0,0,0.15)" }}>
                           <X size={11} className="text-white" />
                         </button>
                       </div>
@@ -520,7 +520,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                   <div className="flex gap-2">
                     <input value={facePrompt} onChange={(e) => setFacePrompt(e.target.value)} placeholder="e.g. young Indian woman, warm smile, business casual" className="input flex-1" />
                     <button onClick={generateFace} disabled={!facePrompt.trim() || generatingFace} className="btn-secondary px-4">
-                      {generatingFace ? <span className="spinner" /> : <><Sparkles size={15} /> Generate</>}
+                      {generatingFace ? <span className="spinner" /> : <><PenLine size={15} /> Generate</>}
                     </button>
                   </div>
                   {faceOptions.length > 0 && (
@@ -530,7 +530,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                           key={url}
                           onClick={() => setSelectedFaceUrl(url)}
                           className="aspect-square rounded-xl overflow-hidden border transition-all"
-                          style={{ borderColor: selectedFaceUrl === url ? "rgba(124,58,237,0.7)" : "var(--border)", borderWidth: selectedFaceUrl === url ? 2 : 1 }}
+                          style={{ borderColor: selectedFaceUrl === url ? "rgba(104,92,232,0.7)" : "var(--border)", borderWidth: selectedFaceUrl === url ? 2 : 1 }}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={url} alt="Face option" className="w-full h-full object-cover" />
@@ -540,7 +540,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Voice</label>
+                    <label className="block text-xs font-semibold tracking-[0.01em] mb-1.5" style={{ color: "var(--text-secondary)" }}>Voice</label>
                     {loadingVoices ? (
                       <p className="text-xs" style={{ color: "var(--text-muted)" }}>Loading voices…</p>
                     ) : (
@@ -584,7 +584,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                       <span
                         className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-bold"
                         style={{
-                          background: result?.status === "done" ? "#10b981" : result?.status === "error" ? "#ef4444" : result?.status === "running" ? "rgba(124,58,237,0.6)" : "var(--bg-secondary)",
+                          background: result?.status === "done" ? "#10b981" : result?.status === "error" ? "#ef4444" : result?.status === "running" ? "rgba(104,92,232,0.6)" : "var(--bg-secondary)",
                           color: result ? "white" : "var(--text-muted)",
                         }}
                       >
@@ -594,7 +594,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                         <p className="text-xs font-semibold truncate" style={{ color: "var(--text-secondary)" }}>
                           Scene {scene.sceneNumber} — {scene.type === "presenter" ? "Presenter" : "B-roll"}
                         </p>
-                        {result?.status === "error" && <p className="text-[11px]" style={{ color: "#f87171" }}>{result.error}</p>}
+                        {result?.status === "error" && <p className="text-[11px]" style={{ color: "#d9363e" }}>{result.error}</p>}
                       </div>
                       {result?.status === "error" && (
                         <button onClick={() => retryScene(scene)} className="btn-secondary px-2 py-1 text-xs shrink-0">
@@ -634,7 +634,7 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
             <div className="max-w-xl space-y-4">
               {submitted ? (
                 <div className="text-center space-y-3 py-8">
-                  <Check size={48} className="mx-auto" style={{ color: "#34d399" }} />
+                  <Check size={48} className="mx-auto" style={{ color: "#0e9f6e" }} />
                   <p className="text-lg font-bold text-white">Submitted for approval</p>
                   <p className="text-sm" style={{ color: "var(--text-muted)" }}>Once approved it publishes automatically to the platforms you selected.</p>
                   <Link href="/approvals" className="btn-primary inline-flex px-6 mt-2">Go to Approvals</Link>
@@ -643,18 +643,18 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                 <>
                   <video src={stitchedVideoUrl} controls className="w-full rounded-2xl" style={{ border: "1px solid var(--border)" }} />
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Caption</label>
+                    <label className="block text-xs font-semibold tracking-[0.01em] mb-1.5" style={{ color: "var(--text-secondary)" }}>Caption</label>
                     <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={3} className="input w-full resize-none" placeholder="Write the post caption…" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Hashtags</label>
+                    <label className="block text-xs font-semibold tracking-[0.01em] mb-1.5" style={{ color: "var(--text-secondary)" }}>Hashtags</label>
                     <input value={hashtagsInput} onChange={(e) => setHashtagsInput(e.target.value)} className="input w-full" placeholder="bakery sourdough mumbai" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Publish to</label>
+                    <label className="block text-xs font-semibold tracking-[0.01em] mb-1.5" style={{ color: "var(--text-secondary)" }}>Publish to</label>
                     {connectablePlatforms.length === 0 ? (
                       <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                        No platforms connected yet — <Link href="/social-accounts" className="underline" style={{ color: "#a78bfa" }}>connect one</Link> first.
+                        No platforms connected yet — <Link href="/social-accounts" className="underline" style={{ color: "#4c40c8" }}>connect one</Link> first.
                       </p>
                     ) : (
                       <div className="flex gap-2 flex-wrap">
@@ -664,9 +664,9 @@ export default function VideoPipelineView({ orgId, connectedPlatforms }: { orgId
                             onClick={() => togglePlatform(p)}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all"
                             style={{
-                              background: platforms.includes(p) ? "rgba(124,58,237,0.2)" : "var(--bg-card)",
-                              border: `1px solid ${platforms.includes(p) ? "rgba(124,58,237,0.5)" : "var(--border)"}`,
-                              color: platforms.includes(p) ? "#a78bfa" : "var(--text-muted)",
+                              background: platforms.includes(p) ? "rgba(104,92,232,0.2)" : "var(--bg-card)",
+                              border: `1px solid ${platforms.includes(p) ? "rgba(104,92,232,0.5)" : "var(--border)"}`,
+                              color: platforms.includes(p) ? "#4c40c8" : "var(--text-muted)",
                             }}
                           >
                             {p}

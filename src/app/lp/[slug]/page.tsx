@@ -51,9 +51,12 @@ export default async function PublicLandingPage({ params }: { params: Promise<{ 
   const gtmId = org?.gtm_container_id;
   const ga4Id = org?.ga4_measurement_id;
   const pixelId = org?.meta_pixel_id;
+  // Set when a Google Search campaign was built for this business (see googleCampaignBuilder).
+  const adsSendTo = org?.google_ads_conversion_send_to && /^AW-\d+\/[\w-]+$/.test(org.google_ads_conversion_send_to) ? org.google_ads_conversion_send_to : null;
+  const adsTagId = adsSendTo?.split("/")[0] ?? null;
 
   return (
-    <div style={{ background: "#0a0a0f", minHeight: "100vh", color: "white" }}>
+    <div style={{ background: "#f6f5f1", minHeight: "100vh", color: "var(--text-primary)" }}>
       {gtmId && (
         <>
           <Script id="gtm-base" strategy="afterInteractive">
@@ -73,6 +76,20 @@ export default async function PublicLandingPage({ params }: { params: Promise<{ 
           </Script>
         </>
       )}
+      {/* Google Ads conversion tag — reuses the gtag already on the page when GA4 loaded it, otherwise loads its own. */}
+      {adsTagId && ga4Id && !gtmId && (
+        <Script id="google-ads-config" strategy="afterInteractive">
+          {`window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){dataLayer.push(arguments);};gtag('config','${adsTagId}');`}
+        </Script>
+      )}
+      {adsTagId && (gtmId || !ga4Id) && (
+        <>
+          <Script src={`https://www.googletagmanager.com/gtag/js?id=${adsTagId}`} strategy="afterInteractive" />
+          <Script id="google-ads-base" strategy="afterInteractive">
+            {`window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','${adsTagId}');`}
+          </Script>
+        </>
+      )}
       {pixelId && (
         <Script id="meta-pixel-base" strategy="afterInteractive">
           {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${pixelId}');fbq('track','PageView');`}
@@ -82,16 +99,16 @@ export default async function PublicLandingPage({ params }: { params: Promise<{ 
       <div className="max-w-2xl mx-auto px-6 py-20 space-y-14">
         <div className="text-center space-y-4">
           <h1 className="text-4xl font-black">{headline}</h1>
-          {subheadline && <p className="text-lg" style={{ color: "#a1a1aa" }}>{subheadline}</p>}
+          {subheadline && <p className="text-lg" style={{ color: "#71717a" }}>{subheadline}</p>}
         </div>
 
-        <LandingPageForm slug={slug} pageId={page.id} variant={variant} ctaText={ctaText} trackingEnabled={!!(gtmId || ga4Id || pixelId)} gtmEnabled={!!gtmId} qualifyingFields={qualifyingFields} />
+        <LandingPageForm slug={slug} pageId={page.id} variant={variant} ctaText={ctaText} trackingEnabled={!!(gtmId || ga4Id || pixelId || adsSendTo)} gtmEnabled={!!gtmId} googleAdsSendTo={adsSendTo} qualifyingFields={qualifyingFields} />
 
         <div className="space-y-10">
           {sections.map((s, i) => (
             <div key={i}>
               <h2 className="text-xl font-bold mb-2">{s.heading}</h2>
-              <p style={{ color: "#a1a1aa" }}>{s.body}</p>
+              <p style={{ color: "#71717a" }}>{s.body}</p>
             </div>
           ))}
         </div>

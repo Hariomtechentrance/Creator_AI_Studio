@@ -29,13 +29,13 @@ export default function NotificationsList({ userId, initialNotifications }: { us
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto space-y-4">
+    <div className="p-4 sm:p-6 max-w-2xl mx-auto space-y-4">
       {unreadCount > 0 && (
         <div className="flex justify-end">
           <button
             onClick={handleMarkAllRead}
             className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
-            style={{ background: "rgba(124,58,237,0.15)", color: "#a78bfa", border: "1px solid rgba(124,58,237,0.25)" }}
+            style={{ background: "rgba(104,92,232,0.15)", color: "#4c40c8", border: "1px solid rgba(104,92,232,0.25)" }}
           >
             <CheckCheck size={12} /> Mark all as read
           </button>
@@ -57,12 +57,12 @@ export default function NotificationsList({ userId, initialNotifications }: { us
               className="w-full text-left flex items-start gap-3 px-4 py-3 transition-colors hover:bg-white/[0.02]"
               style={{
                 borderBottom: i < notifications.length - 1 ? "1px solid var(--border)" : "none",
-                background: n.is_read ? "transparent" : "rgba(124,58,237,0.05)",
+                background: n.is_read ? "transparent" : "rgba(104,92,232,0.05)",
               }}
             >
               <span
                 className="w-2 h-2 rounded-full shrink-0 mt-1.5"
-                style={{ background: n.is_read ? "transparent" : "#7c3aed" }}
+                style={{ background: n.is_read ? "transparent" : "#685ce8" }}
               />
               <div className="min-w-0 flex-1">
                 <p className="text-sm" style={{ color: n.is_read ? "var(--text-muted)" : "white" }}>{n.title}</p>

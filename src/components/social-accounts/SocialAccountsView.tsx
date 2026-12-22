@@ -5,7 +5,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import Header from "@/components/layout/Header";
 import { Camera, Briefcase, ThumbsUp, PlaySquare, X as Twitter, Music2, Share2, CheckCircle2, Target, MessageCircle, X, MapPin } from "lucide-react";
 import type { SocialAccount, SocialPlatform } from "@/types/database";
-import GbpPanel from "./GbpPanel";
+import Link from "next/link";
+import { connectErrorMessage } from "@/lib/social/connectErrors";
 
 const PLATFORMS: { id: SocialPlatform; label: string; icon: React.ReactNode; color: string; connectVia: "meta" | "linkedin" | "google" | "whatsapp" | "gbp" | null }[] = [
   { id: "instagram", label: "Instagram", icon: <Camera size={20} />, color: "#e1306c", connectVia: "meta" },
@@ -58,19 +59,19 @@ export default function SocialAccountsView({ orgId, initialAccounts, connected, 
   return (
     <div>
       <Header title="Social Accounts" />
-      <div className="p-6 max-w-3xl mx-auto space-y-5">
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
         {connected && (
-          <p className="text-sm rounded-lg px-3 py-2 flex items-center gap-2" style={{ background: "rgba(16,185,129,0.1)", color: "#34d399", border: "1px solid rgba(16,185,129,0.2)" }}>
+          <p className="text-sm rounded-lg px-3 py-2 flex items-center gap-2" style={{ background: "rgba(16,185,129,0.1)", color: "#0e9f6e", border: "1px solid rgba(16,185,129,0.2)" }}>
             <CheckCircle2 size={14} /> Connected {connected} — accounts below.
           </p>
         )}
         {error && (
-          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
-            Connection failed: {error}
+          <p className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(239,68,68,0.1)", color: "#d9363e", border: "1px solid rgba(239,68,68,0.2)" }}>
+            Connection failed: {connectErrorMessage(error)}
           </p>
         )}
 
-        <div className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.2)" }}>
+        <div className="rounded-xl p-3.5 flex items-center gap-3" style={{ background: "rgba(104,92,232,0.08)", border: "1px solid rgba(104,92,232,0.2)" }}>
           <Share2 size={16} className="text-violet-400 shrink-0" />
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
             Meta, LinkedIn, Google, and WhatsApp connect for real here — needs API credentials in .env.local first. X/TikTok aren&apos;t wired (X&apos;s API is paid-tier only; TikTok is listed as future scope in the spec).
@@ -111,7 +112,7 @@ export default function SocialAccountsView({ orgId, initialAccounts, connected, 
                     <span className="flex items-center gap-1.5">
                       {a.account_name || a.account_username}
                       {a.is_default && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(16,185,129,0.15)", color: "#34d399" }}>
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(16,185,129,0.15)", color: "#0e9f6e" }}>
                           DEFAULT
                         </span>
                       )}
@@ -134,7 +135,16 @@ export default function SocialAccountsView({ orgId, initialAccounts, connected, 
         </div>
       </div>
 
-      <GbpPanel accounts={accounts} />
+      {accounts.some((a) => a.platform === "google_business" && a.is_active) && (
+        <Link href="/business-profile" className="flex items-center gap-3 rounded-2xl p-4 mt-6 hover:opacity-90" style={{ background: "rgba(52,168,83,0.08)", border: "1px solid rgba(52,168,83,0.25)" }}>
+          <MapPin size={18} style={{ color: "#34a853" }} />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-white">Manage your Google Business Profile</p>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>Reviews and AI replies, posts from your photos, gallery, description and services</p>
+          </div>
+          <span className="text-xs font-semibold" style={{ color: "#34a853" }}>Open →</span>
+        </Link>
+      )}
 
       {orgId && (
         <WhatsAppConnectDialog
@@ -178,7 +188,7 @@ function WhatsAppConnectDialog({ orgId, open, onOpenChange, onConnected }: { org
         account_username: data.displayNumber,
         account_avatar: null,
         account_type: "business",
-        access_token: accessToken,
+        access_token: null,
         refresh_token: null,
         token_expires_at: null,
         scopes: [],
@@ -203,7 +213,7 @@ function WhatsAppConnectDialog({ orgId, open, onOpenChange, onConnected }: { org
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50" style={{ background: "rgba(0,0,0,0.6)" }} />
+        <Dialog.Overlay className="fixed inset-0 z-50" style={{ background: "rgba(23,23,28,0.28)" }} />
         <Dialog.Content
           className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md rounded-2xl p-5 space-y-4"
           style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)" }}
@@ -218,7 +228,7 @@ function WhatsAppConnectDialog({ orgId, open, onOpenChange, onConnected }: { org
           <form onSubmit={handleSubmit} className="space-y-3">
             <input className="input w-full" placeholder="Phone Number ID" value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} required />
             <input className="input w-full" placeholder="Access Token" type="password" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} required />
-            {error && <p className="text-xs" style={{ color: "#f87171" }}>{error}</p>}
+            {error && <p className="text-xs" style={{ color: "#d9363e" }}>{error}</p>}
             <button type="submit" disabled={saving} className="btn-primary w-full justify-center py-2.5">
               {saving ? <span className="spinner" /> : "Connect"}
             </button>

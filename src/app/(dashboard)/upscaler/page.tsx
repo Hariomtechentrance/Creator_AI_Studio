@@ -71,15 +71,15 @@ export default function UpscalerPage() {
         {/* Controls */}
         <div className="w-72 shrink-0 overflow-y-auto p-4 space-y-5" style={{ borderRight: "1px solid var(--border)", background: "var(--bg-secondary)" }}>
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Model</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Model</label>
             {MODELS.map((m) => (
               <button
                 key={m.id}
                 onClick={() => setModel(m.id)}
                 className="w-full text-left p-3 rounded-xl border mb-2 transition-all"
                 style={{
-                  background: model === m.id ? "rgba(124,58,237,0.12)" : "var(--bg-card)",
-                  borderColor: model === m.id ? "rgba(124,58,237,0.5)" : "var(--border)",
+                  background: model === m.id ? "rgba(104,92,232,0.12)" : "var(--bg-card)",
+                  borderColor: model === m.id ? "rgba(104,92,232,0.5)" : "var(--border)",
                 }}
               >
                 <div className="flex items-center justify-between mb-0.5">
@@ -88,14 +88,14 @@ export default function UpscalerPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-xs" style={{ color: "var(--text-muted)" }}>{m.desc}</span>
-                  <span className="text-xs font-medium" style={{ color: "#fbbf24" }}>{m.cost}cr</span>
+                  <span className="text-xs font-medium" style={{ color: "#a8640c" }}>{m.cost}cr</span>
                 </div>
               </button>
             ))}
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Upscale Factor</label>
+            <label className="block text-xs font-semibold tracking-[0.01em] mb-2" style={{ color: "var(--text-secondary)" }}>Upscale Factor</label>
             <div className="flex gap-2">
               {SCALES.map((s) => (
                 <button
@@ -103,9 +103,9 @@ export default function UpscalerPage() {
                   onClick={() => setScale(s)}
                   className="flex-1 py-3 rounded-xl border font-bold text-sm transition-all"
                   style={{
-                    background: scale === s ? "rgba(124,58,237,0.15)" : "var(--bg-card)",
-                    borderColor: scale === s ? "rgba(124,58,237,0.5)" : "var(--border)",
-                    color: scale === s ? "#a78bfa" : "var(--text-secondary)",
+                    background: scale === s ? "rgba(104,92,232,0.15)" : "var(--bg-card)",
+                    borderColor: scale === s ? "rgba(104,92,232,0.5)" : "var(--border)",
+                    color: scale === s ? "#4c40c8" : "var(--text-secondary)",
                   }}
                 >
                   {s}x
@@ -118,7 +118,7 @@ export default function UpscalerPage() {
           </div>
 
           <div className="rounded-xl p-3 text-xs" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)" }}>
-            <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>Cost</span><span style={{ color: "#fbbf24" }} className="font-bold">{sel.cost} credits</span></div>
+            <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>Cost</span><span style={{ color: "#a8640c" }} className="font-bold">{sel.cost} credits</span></div>
             <div className="flex justify-between mt-1"><span style={{ color: "var(--text-muted)" }}>Max output</span><span className="font-bold text-white">Up to 8K</span></div>
           </div>
 
@@ -135,11 +135,11 @@ export default function UpscalerPage() {
               onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
               onDragLeave={() => setDragging(false)}
               className="h-full flex flex-col items-center justify-center rounded-2xl border-2 border-dashed cursor-pointer transition-all"
-              style={{ borderColor: dragging ? "#7c3aed" : "var(--border)", background: dragging ? "rgba(124,58,237,0.05)" : "transparent" }}
+              style={{ borderColor: dragging ? "#685ce8" : "var(--border)", background: dragging ? "rgba(104,92,232,0.05)" : "transparent" }}
             >
               <label className="flex flex-col items-center gap-4 cursor-pointer">
-                <div className="w-20 h-20 rounded-2xl flex items-center justify-center" style={{ background: "rgba(124,58,237,0.1)", border: "2px dashed rgba(124,58,237,0.3)" }}>
-                  <Upload size={32} style={{ color: "#7c3aed" }} />
+                <div className="w-20 h-20 rounded-2xl flex items-center justify-center" style={{ background: "rgba(104,92,232,0.1)", border: "2px dashed rgba(104,92,232,0.3)" }}>
+                  <Upload size={32} style={{ color: "#685ce8" }} />
                 </div>
                 <div className="text-center">
                   <p className="text-lg font-semibold text-white">Drop your image here</p>
@@ -152,13 +152,13 @@ export default function UpscalerPage() {
             <div className="space-y-6">
               <div className={`grid gap-6 ${result ? "grid-cols-2" : "grid-cols-1 max-w-xl mx-auto"}`}>
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-center" style={{ color: "var(--text-muted)" }}>Original</p>
+                  <p className="text-xs font-semibold tracking-[0.01em] text-center" style={{ color: "var(--text-muted)" }}>Original</p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={image} alt="Original" className="w-full rounded-2xl" style={{ border: "1px solid var(--border)" }} />
                 </div>
                 {result && (
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-center" style={{ color: "var(--text-muted)" }}>Upscaled {scale}x</p>
+                    <p className="text-xs font-semibold tracking-[0.01em] text-center" style={{ color: "var(--text-muted)" }}>Upscaled {scale}x</p>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={result} alt="Upscaled" className="w-full rounded-2xl" style={{ border: "1px solid rgba(16,185,129,0.4)" }} />
                     <a href={result} download className="btn-primary w-full justify-center"><Download size={14} /> Download {scale}x</a>
@@ -172,7 +172,7 @@ export default function UpscalerPage() {
                   <div className="progress-bar w-64 mx-auto"><div className="progress-fill" style={{ width: "60%" }} /></div>
                 </div>
               )}
-              {error && <p className="text-center text-sm font-semibold" style={{ color: "#f87171" }}>{error}</p>}
+              {error && <p className="text-center text-sm font-semibold" style={{ color: "#d9363e" }}>{error}</p>}
               <div className="flex gap-3 justify-center">
                 <label className="btn-secondary cursor-pointer">
                   <Upload size={14} /> Upload New Image

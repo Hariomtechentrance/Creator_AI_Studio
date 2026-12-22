@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyWhatsAppNumber } from "@/lib/social/whatsapp";
 
 /**
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
   try {
     const { displayNumber, verifiedName } = await verifyWhatsAppNumber(phoneNumberId.trim(), accessToken.trim());
 
-    await supabase.from("social_accounts").upsert(
+    await createAdminClient().from("social_accounts").upsert(
       {
         org_id: orgId,
         platform: "whatsapp",
